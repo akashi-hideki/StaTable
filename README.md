@@ -15,22 +15,27 @@
 
 ## What's New in v3.7.0 (Role Function Workbench & Free-Plan AI Prompt Assistant)
 
+**Released**: 2026-12-13
+
+> **Why Role Function Editing was added in v3.7.0 (PowerSimBuilder Interoperability):**
+> The **Role Function Workbench & C Editor** was introduced specifically to strengthen end-to-end interoperability with **PowerSimBuilder**. Simulation logic validated in PowerSimBuilder (`*_powersim.py` / `.psbrole.json` role definitions) can now be inspected side-by-side inside StaTable and seamlessly authored or ported into MISRA C:2012-friendly embedded C role functions with synchronized `STABLE_USER_CODE_START` / `END` blocks and shared `SystemVariables` metadata.
+
 ### Highlights
 
-- **Block-First Role Function Workbench (`Ctrl+Shift+R`)**
+- **Block-First Role Function Workbench (`Ctrl+Shift+R`) — Built for PowerSimBuilder Interoperability**
+  - **PowerSimBuilder Python Reference (Read-Only)**: link `*_powersim.py` or `.psbrole.json` packs exported from PowerSimBuilder to view simulation-verified role logic alongside C, then port cleanly via `Draft C from Python (Offline)` or `Port Python -> C with AI...`.
   - Cross-layer Role Function browser with **Float List / Dock List** toggle.
   - **Processing Block Outline**: outline steps first (`+ Add Block` / `Preset...`), **double-click or press `F2` directly on the block list to rename**, and fill one block at a time (single-block `Main` emits clean C without extra markers).
   - **Automatic `[Locals]` Collection**: additional local variable declarations used inside blocks are automatically hoisted into the top editable **`0. [Locals]`** section—no manual sync button required.
   - **Large Live Full C Function Preview**: shows the complete generated function (`RoleFunc_<Layer>_<Name>`, auto-detected `*var` local pointers, `[Locals]`, blocks, `return ret;`) with real-time active-block highlighting.
   - **C Build Syntax Verification (`gcc` / `clang -fsyntax-only` + static fallback)**: checks build syntax on `Validate C`, `Save C Body`, and **before closing (`Check & Close`)**, with a red error banner (`[Block N] line, col` + `^` pointer), `[ERR]` badge, red highlights in both editors, and auto-jump to the exact error line.
-  - **Read-Only PowerSimBuilder Python Reference**: link `*_powersim.py` or `.psbrole.json` packs and reflect verified simulation logic to C (`Draft C from Python (Offline)` or `Port Python -> C with AI...`).
 - **Free-Plan Hybrid AI Prompt Assistant (`Ctrl+Shift+A`)**
   - **No API key required**: optimized for ChatGPT / Gemini / Claude Web Free Plan with automatic context compression (`Compact` / `Medium` / `Large` + token estimate), plus optional `GEMINI_API_KEY` Free Tier fallback.
   - **UI-Language Auto-Linked** (`en` / `zh` / `ja`), **1-line Goal summary + multi-line modal (`Ctrl+Enter`)**, and **2-pane extraction preview (`2a` Raw AI Reply -> `2b` Verified Clean Output)** with explicit Step 3 Apply bar.
-- **Automated Documentation Screenshot Capture & Portable Binary Package Builder**
-  - Illustrated User's Manual: [English](code/docs/USERS_MANUAL_en.md) | [简体中文](code/docs/USERS_MANUAL_zh.md)
+- **Illustrated Documentation, Screenshot Automation & Multilingual Windows Installer**
+  - Illustrated User's Manual & GUI Tutorials: [User's Manual (EN)](code/docs/USERS_MANUAL_en.md) | [用户手册 (简体中文)](code/docs/USERS_MANUAL_zh.md) | [Tutorial (EN)](code/docs/tutorial/TUTORIAL_en.md) | [教程 (简体中文)](code/docs/tutorial/TUTORIAL_zh.md)
   - Reproducible GUI screenshot & `demo.gif` capture: `python code/tools/capture_doc_screenshots.py --enable-mermaid`
-  - Portable package builder (`StaTable-CookingHeater-Package-v<ver>.zip`): `python code/tools/build_release_package.py`
+  - Offline Windows Installer (`StaTable-Setup-v3.7.0-x64.exe`, English / 简体中文 / 繁體中文 / 한국어, no admin required) & Portable ZIP (`StaTable-CookingHeater-Package-v3.7.0.zip`): `python code/tools/build_release_package.py --version 3.7.0 --installer`
 
 ### Visual Tour (v3.7.0)
 

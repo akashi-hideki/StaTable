@@ -1,4 +1,27 @@
-﻿## [3.6.0] — 2026-11-15
+﻿## [3.7.0] — 2026-12-13
+
+### Added
+- **Role Function Workbench & Block-First C Editor (`Ctrl+Shift+R`) — PowerSimBuilder Interoperability**:
+  - Designed to streamline end-to-end integration with **PowerSimBuilder**: inspect PowerSimBuilder's simulation-verified Python role definitions (`*_powersim.py` / `.psbrole.json`) read-only alongside embedded C role code, and port via `Draft C from Python (Offline)` or `Port Python -> C with AI...`.
+  - Block-First C editing with inline block rename (double-click / `F2`), automatic top editable `0. [Locals]` collection/hoisting, right-click symbol insertion (`*var`, `EVENT_...`, `Literals`, `Context / Return`), non-collapsible function list with `Float List` / `Dock List`, and live full C function preview with active-block highlighting.
+  - Real C compiler build syntax verification (`gcc` / `clang -std=c99 -fsyntax-only -Wall` + static fallback) on `Validate C`, `Save C Body`, and before closing (`Check & Close`), with red error banner (`[Block N] line, col` + `^` caret), `[ERR]` block badge, dual-editor red highlight, and auto-jump.
+- **Free-Plan Hybrid AI Prompt Assistant (`Ctrl+Shift+A`)**:
+  - Web AI Free Plan first (ChatGPT / Gemini / Claude; no API key required) + optional `GEMINI_API_KEY` Free Tier fallback.
+  - UI-language auto-linked (`en` / `zh` / `ja`), Free-Plan context compression (`Compact` / `Medium` / `Large` + token estimate), 1-line Goal summary + multi-line modal (`Ctrl+Enter`), and 2-pane extraction preview (`2a` Raw AI Reply -> `2b` Verified Clean Code/JSON) with explicit Step 3 Apply bar.
+- **Automated Documentation Screenshot & Demo GIF Capture (`code/tools/capture_doc_screenshots.py`)**:
+  - Captures 13 high-DPI GUI screenshots (including live Mermaid diagram and UART Communication Monitor GUI) and a 7-slide animated `code/docs/images/demo.gif`.
+  - New illustrated User's Manuals (`USERS_MANUAL_{en,zh}.md`) and GUI screenshot-first Tutorials & User Code Guides (`TUTORIAL_{en,zh}.md` including Step 8 UART Communication Monitor, `USER_CODE_GUIDE_{en,zh}.md`).
+- **Release Packaging & Multilingual Offline Windows Installer**:
+  - `code/tools/build_release_package.py` + `code/tools/StaTable_setup.iss` (Inno Setup 6).
+  - Builds portable ZIP (`StaTable-CookingHeater-Package-v3.7.0.zip`) and offline 64-bit Windows installer (`StaTable-Setup-v3.7.0-x64.exe`, English / 简体中文 / 繁體中文 / 한국어, per-user or all-user without requiring admin privileges, `.statable` association).
+
+### Test coverage
+- Added 3 v3.7.0 suites (`test_v3_7_0_role_function_editor.py`, `test_v3_7_0_ai_prompt_freeplan.py`, `test_v3_7_0_doc_screenshots.py` — 21/21 PASS including full 7-layer generated C + Role Function compile-and-run E2E with `gcc -std=c99 -Wall -Wextra`).
+- Total registered CI suites: 64 (`test_ci_registration.py` 64/64 PASS, `test_readme_consistency.py` 36/36 PASS, `mypy` 0 errors, `find_all_japanese.py` 0 lines).
+
+---
+
+## [3.6.0] — 2026-11-15
 
 ### Added
 - **comm_monitor protocol layer** (ASCII mode): PING / LIST / GET / HELP.
