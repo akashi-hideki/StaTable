@@ -642,11 +642,11 @@ def scan_c_user_blocks(c_dir: str) -> Dict[str, Dict[str, Any]]:
     if root.is_file():
         files = [root]
     else:
-        root_depth = len(root.parts)
         for fp in sorted(root.rglob("*.c")):
-            if any(part in SKIP_SCAN_DIRS for part in fp.parts):
+            rel_parts = fp.relative_to(root).parts
+            if any(part in SKIP_SCAN_DIRS for part in rel_parts[:-1]):
                 continue
-            if len(fp.parts) - root_depth <= 4 and fp.is_file():
+            if len(rel_parts) <= 4 and fp.is_file():
                 files.append(fp)
 
     for fp in files:
