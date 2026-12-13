@@ -171,6 +171,9 @@ jobs:
           coverage run --parallel-mode -m pytest tests/test_v3_6_0_sdk_python.py
           coverage run --parallel-mode -m pytest tests/test_v3_6_0_psblog_roundtrip.py
           coverage run --parallel-mode -m pytest tests/test_v3_6_0_psblog_format.py
+          coverage run --parallel-mode -m pytest tests/test_v3_7_0_role_function_editor.py
+          coverage run --parallel-mode -m pytest tests/test_v3_7_0_ai_prompt_freeplan.py
+          coverage run --parallel-mode -m pytest tests/test_v3_7_0_doc_screenshots.py
 
       - name: Run smoke tests (levels 0-3)
         run: |

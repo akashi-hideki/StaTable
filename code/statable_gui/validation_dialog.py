@@ -20,9 +20,11 @@ from PySide6.QtGui import QColor
 from validate.validator import CodeGenerationValidator
 from validate.prompt_generator import AIPromptGenerator
 from validate.response_parser import AIResponseParser
+from validate.response_validator import ResponseValidator
 from validate.change_applier import ChangeApplier
 from validate.clipboard_manager import ClipboardManager
 from validate.models import ValidationResult
+from .ai_prompt_assistant_dialog import AiPromptAssistantDialog
 
 logging.basicConfig(level=logging.WARNING, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger("validation_dialog")
@@ -38,9 +40,11 @@ class ValidationDialog(QDialog):
         self.validator = CodeGenerationValidator()
         self.prompt_generator = AIPromptGenerator()
         self.response_parser = AIResponseParser()
+        self.response_validator = ResponseValidator()
         self.clipboard = ClipboardManager()
         self.validation_result = None
         self.parsed_changes = []
+        self.validation_outcome = None
         
         self.setWindowTitle(self.tr("Pre-generation validation / AI diagnosis"))
         self.setMinimumSize(900, 700)
@@ -103,10 +107,16 @@ class ValidationDialog(QDialog):
         self.issue_tree.setColumnWidth(4, 300)
         layout.addWidget(self.issue_tree)
         
-        # Re-validate button
+        # Re-validate + Free-Plan AI Prompt Assistant buttons
+        btn_row = QHBoxLayout()
         revalidate_btn = QPushButton(self.tr("Re-validate"))
         revalidate_btn.clicked.connect(self._run_validation)
-        layout.addWidget(revalidate_btn)
+        btn_row.addWidget(revalidate_btn)
+
+        ai_assist_btn = QPushButton(self.tr("Open AI Prompt Assistant (Free Plan)..."))
+        ai_assist_btn.clicked.connect(self._open_free_plan_assistant)
+        btn_row.addWidget(ai_assist_btn)
+        layout.addLayout(btn_row)
     
     def _setup_prompt_tab(self):
         """Set up the AI prompt tab"""
@@ -123,10 +133,16 @@ class ValidationDialog(QDialog):
         info_label.setWordWrap(True)
         layout.addWidget(info_label)
         
-        # Copy button
+        # Copy + Free-Plan Assistant buttons
+        prompt_btns = QHBoxLayout()
         copy_btn = QPushButton(self.tr("Copy prompt"))
         copy_btn.clicked.connect(self._copy_prompt)
-        layout.addWidget(copy_btn)
+        prompt_btns.addWidget(copy_btn)
+
+        free_plan_btn = QPushButton(self.tr("AI Prompt Assistant (Free Plan / Slim / 2-Pane)..."))
+        free_plan_btn.clicked.connect(self._open_free_plan_assistant)
+        prompt_btns.addWidget(free_plan_btn)
+        layout.addLayout(prompt_btns)
         
         # Prompt preview
         self.prompt_preview = QTextEdit()
@@ -158,11 +174,17 @@ class ValidationDialog(QDialog):
         
         # Change list
         self.change_tree = QTreeWidget()
-        self.change_tree.setHeaderLabels(["Selection", "Action", "Parameter", "Reason"])
+        self.change_tree.setHeaderLabels([
+            "Selection", "Action", "Parameter", "Reason",
+            "Priority", "Confidence", "Status",
+        ])
         self.change_tree.setColumnWidth(0, 50)
         self.change_tree.setColumnWidth(1, 150)
-        self.change_tree.setColumnWidth(2, 400)
-        self.change_tree.setColumnWidth(3, 250)
+        self.change_tree.setColumnWidth(2, 340)
+        self.change_tree.setColumnWidth(3, 220)
+        self.change_tree.setColumnWidth(4, 80)
+        self.change_tree.setColumnWidth(5, 80)
+        self.change_tree.setColumnWidth(6, 200)
         layout.addWidget(self.change_tree)
         
         # Apply button
@@ -237,9 +259,14 @@ class ValidationDialog(QDialog):
             QMessageBox.warning(self, self.tr("Warning"), self.tr("AI answer is empty."))
             return
         
-        self.parsed_changes = self.response_parser.parse(text)
-        
-        # Show change list
+        parsed = self.response_parser.parse(text)
+        self.validation_outcome = self.response_validator.validate(
+            parsed, self.sm, self.gd
+        )
+        outcome = self.validation_outcome
+        self.parsed_changes = list(outcome.valid_requests)
+
+        # Show change list (valid requests checkable, invalid disabled)
         self.change_tree.clear()
         for change in self.parsed_changes:
             item = QTreeWidgetItem()
@@ -248,20 +275,61 @@ class ValidationDialog(QDialog):
             item.setText(1, change.action.value)
             item.setText(2, json.dumps(change.params, ensure_ascii=False))
             item.setText(3, change.reason)
+            item.setText(4, getattr(change, 'priority', 'medium'))
+            item.setText(5, f"{getattr(change, 'confidence', 1.0):.2f}")
+            item.setText(6, "OK")
             self.change_tree.addTopLevelItem(item)
-        
+
+        for req, reason in outcome.invalid_requests:
+            item = QTreeWidgetItem()
+            item.setFlags(Qt.ItemIsEnabled)
+            item.setText(0, "")
+            item.setText(1, req.action.value)
+            item.setText(2, json.dumps(req.params, ensure_ascii=False))
+            item.setText(3, req.reason)
+            item.setText(4, getattr(req, 'priority', 'medium'))
+            item.setText(5, f"{getattr(req, 'confidence', 1.0):.2f}")
+            item.setText(6, f"EXCLUDED: {reason}")
+            self.change_tree.addTopLevelItem(item)
+
         # Switch the tab to the change list
         self.tab_widget.setCurrentIndex(3)
-        
-        QMessageBox.information(self, self.tr("Parse complete"),
-            f"{len(self.parsed_changes)} change(s) extracted.")
+
+        n_ok = len(outcome.valid_requests)
+        n_ng = len(outcome.invalid_requests)
+        msg = f"Parsed {len(parsed)} change(s).\nValid: {n_ok}   Excluded: {n_ng}"
+        if outcome.warnings:
+            msg += "\n\nWarnings:\n" + "\n".join(f"  * {w}" for w in outcome.warnings)
+        QMessageBox.information(self, self.tr("Parse complete"), msg)
+
+    def _open_free_plan_assistant(self):
+        """Launch the unified Free-Plan AI Prompt Assistant linked to current validation."""
+        def _on_apply(valid_reqs):
+            applier = ChangeApplier(self.sm, self.gd)
+            result = applier.apply_all(valid_reqs)
+            QMessageBox.information(
+                self,
+                self.tr("Apply complete"),
+                f"{result['applied']} change(s) applied.\nFailed: {result['failed']} item(s)",
+            )
+            self._run_validation()
+
+        dlg = AiPromptAssistantDialog(
+            sm=self.sm,
+            gd=self.gd,
+            validation_result=self.validation_result,
+            initial_mode="diagnosis",
+            on_apply_changes=_on_apply,
+            parent=self,
+        )
+        dlg.exec()
     
     def _apply_changes(self):
         """Apply selected changes"""
         selected_changes = []
         for i in range(self.change_tree.topLevelItemCount()):
             item = self.change_tree.topLevelItem(i)
-            if item.checkState(0) == Qt.Checked:
+            if i < len(self.parsed_changes) and item.checkState(0) == Qt.Checked:
                 selected_changes.append(self.parsed_changes[i])
         
         if not selected_changes:

@@ -1,804 +1,115 @@
-# StaTable 用户代码编写指南
+# StaTable 用户代码编写指南（GUI 图文版）
 
-
-
-本指南系统性地总结了如何对 StaTable 生成的 C 代码
-
-**添加自定义逻辑、包含文件和辅助函数**。
-
-
-
-- 适用版本: **StaTable v3.3.0 及以后**
-
-- 目标读者: 嵌入式工程师（具备 C99 / MISRA C:2012 基础知识）
-
-- 相关文档:
-
-&#x20; - TUTORIAL_ja.md — 教程总览
-
-&#x20; - SPEC_SDK_API_ja.md — SDK / 公开 API
-
-&#x20; - SPEC_AUDIT_ja.md — 标记契约详解
-
-&#x20; - SPEC_CODEGEN_v3.md — 代码生成内部规范
-
-&#x20; - OSAL_PORTING_GUIDE_ja.md — RTOS 移植
-
-
+- **适用版本**: StaTable v3.7.0
+- **目标读者**: 编写 Role 函数及自定义固件逻辑的嵌入式 C 工程师
+- **语言**: [English](USER_CODE_GUIDE_en.md) | [日本語](USER_CODE_GUIDE_ja.md) | [简体中文](USER_CODE_GUIDE_zh.md)
 
 ---
 
+## 1. StaTable 如何保护你的 C 用户代码
 
+每次修改状态机并重新生成 C 代码时，StaTable 会自动合并并保留所有写在 **标记区域** 内的代码：
 
-## 1. 用户代码保护的整体机制
-
-
-
-### 1.1 为什么需要标记
-
-
-
-StaTable 从 State Machine 设计自动生成 C 代码。
-
-每当设计变更重新生成代码时，**用户手写的实现会丢失**，
-
-这是一个严重问题。
-
-
-
-为防止这种情况，StaTable 在生成代码中嵌入**标记**。
-
-
-
-&#x20;   /* [[STABLE_USER_CODE_START:Driver_ReadCoinSensor]] */
-
-&#x20;   /* 用户在此处编写实现 */
-
-&#x20;   /* [[STABLE_USER_CODE_END:Driver_ReadCoinSensor]] */
-
-
-
-重新生成时，StaTable 会:
-
-
-
-1\. 从既有文件中**提取标记之间的内容**
-
-2\. **重新插入**到新生成代码的对应标记之间
-
-
-
-这样，**设计变更 → 重新生成 → 用户代码保留** 就实现了自动化。
-
-
-
-### 1.2 三种标记
-
-
-
-| 标记类型 | 用途 | 位置 |
-
+| 标记 | 位置 | 编写内容 |
 |---|---|---|
+| `/* [[STABLE_USER_CODE_START:<Layer>_<Func>]] */ .. END` | 各 Role 函数体内 | Role 函数实现逻辑（推荐直接在 **Role 函数工作台** 中编辑） |
+| `/* [[STABLE_USER_CODE_START]] */ .. END` | 生成 `.c` 文件顶部 | 额外 `#include` 与文件级 `#define` |
+| `/* [[STABLE_USER_CODE_TAIL_START]] */ .. END` | 生成 `.c` 文件底部 | `static` 辅助函数与查表常量 |
 
-| 函数级 | 角色函数 / ISR 的实现 | 各函数内部 |
-
-| 文件级 | 添加 #include、文件级声明 | include 段之后 |
-
-| 文件末尾 | 辅助函数、静态数据 | 文件末尾 |
-
-
-
----
-
-
-
-## 2. 标记清单
-
-
-
-| # | 标记 | 用途 |
-
-|---|---|---|
-
-| 1 | STABLE_USER_CODE_START / END | 文件级 |
-
-| 2 | STABLE_USER_CODE_START:<name> / END:<name> | 函数级 |
-
-| 3 | STABLE_USER_CODE_TAIL_START / END | 文件末尾 |
-
-
-
-name 的格式:
-
-
-
-- 角色函数: Layer_FunctionName （例: Driver_ReadCoinSensor）
-
-- ISR: InterruptName （例: TIMER0）
-
-- 状态动作: Layer_Kind_State_custom （例: Driver_Do_Waiting_custom）
-
-
+每个 Role 函数均采用**固定 C99 / MISRA 友好签名**：
+```c
+int RoleFunc_<Layer>_<PascalName>(
+    const TransitionContext_<Layer>_t *transition,
+    SystemContext_t *ctx
+)
+```
+标记上方已自动声明以下可用变量：
+- `from_state`、`event`、`transition_id`（内置 NULL 防护，支持中断上下文）
+- 全局变量局部指针 `T *const <var> = &ctx->data.<var>;`（标量用 `*<var>` 读写，数组用 `<var>[i]`）
+- `int ret = 0;`（正常/真为 `0`，异常/假为非零如 `-1`）
 
 ---
 
-
-
-## 3. 函数级: 角色函数的实现
-
-
-
-### 3.1 生成的模板
-
-
-
-StaTable 按以下形式生成各角色函数。
-
-
-
-&#x20;   int RoleFunc_Driver_ReadCoinSensor(
-
-&#x20;       const TransitionContext_Driver_t *transition,
-
-&#x20;       SystemContext_t *ctx)
-
-&#x20;   {
-
-&#x20;       STATE_Driver_t from_state = STATE_Driver_MAX;
-
-&#x20;       EVENT_Driver_t event = EVENT_Driver_NONE;
-
-&#x20;       if (transition != NULL) {
-
-&#x20;           from_state = transition->from_state;
-
-&#x20;           event = transition->event;
-
-&#x20;       }
-
-
-
-&#x20;       const uint16_t transition_id = Transition_GetId(
-
-&#x20;           transition, call_sites_ReadCoinSensor, ...);
-
-
-
-&#x20;       uint32_t *const balance = \&ctx->data.balance;
-
-&#x20;       uint32_t *const price = \&ctx->data.price;
-
-&#x20;       /* ... 其他变量 ... */
-
-
-
-&#x20;       int ret = 0;
-
-
-
-&#x20;       /* [[STABLE_USER_CODE_START:Driver_ReadCoinSensor]] */
-
-&#x20;       (void)from_state;
-
-&#x20;       (void)event;
-
-&#x20;       (void)transition_id;
-
-&#x20;       (void)balance;
-
-&#x20;       /* ... 未使用变量抑制 ... */
-
-
-
-&#x20;       /* Write user implementation code here */
-
-&#x20;       /* [[STABLE_USER_CODE_END:Driver_ReadCoinSensor]] */
-
-
-
-&#x20;       return ret;
-
-&#x20;   }
-
-
-
-### 3.2 局部变量声明（C99）
-
-
-
-由于是 **C99 规范**，可以在块内任意位置声明变量。
-
-
-
-推荐: 使用嵌套块
-
-
-
-&#x20;   /* [[STABLE_USER_CODE_START:Driver_ReadCoinSensor]] */
-
-&#x20;   (void)from_state;
-
-&#x20;   (void)event;
-
-&#x20;   /* 不使用的变量的 (void) 保留 */
-
-&#x20;   (void)stock;
-
-&#x20;   (void)item_id;
-
-&#x20;   (void)error_code;
-
-&#x20;   (void)g_system_tick;
-
-
-
-&#x20;   /* 在嵌套块中声明变量 */
-
-&#x20;   {
-
-&#x20;       uint32_t coin_in = 100;
-
-&#x20;       *coin_value = coin_in;
-
-&#x20;       *balance += coin_in;
-
-&#x20;       if (*balance >= *price) {
-
-&#x20;           ret = 1;
-
-&#x20;       }
-
-&#x20;   }
-
-&#x20;   /* [[STABLE_USER_CODE_END:Driver_ReadCoinSensor]] */
-
-
-
-优点: C89 也合法、变量作用域更窄提升可读性、不受重新生成影响。
-
-
-
-替代: C99 中途声明
-
-
-
-&#x20;   (void)g_system_tick;
-
-
-
-&#x20;   uint32_t coin_in = 100;   /* C99 合法 */
-
-
-
-若项目要求 C89 规范，则必须使用嵌套块。
-
-
-
-### 3.3 (void) 抑制行的处理
-
-
-
-生成代码包含**抑制未使用变量警告的行**。
-
-
-
-&#x20;   (void)from_state;   /* suppress unused warning */
-
-
-
-**使用某变量后应删除其对应的 (void) 行**。保留也无害，
-
-但为可读性建议删除。
-
-
-
-| 操作 | 结果 |
-
-|---|---|
-
-| 保留 (void)balance; 同时使用 *balance | 可运行但冗余 |
-
-| 删除 (void)balance; 同时使用 *balance | 推荐 |
-
-| 未使用时删除 (void) | -Wunused-variable 警告 |
-
-
-
-### 3.4 实例: 硬币传感器读取
-
-
-
-&#x20;   /* [[STABLE_USER_CODE_START:Driver_ReadCoinSensor]] */
-
-&#x20;   (void)from_state;
-
-&#x20;   (void)event;
-
-&#x20;   (void)transition_id;
-
-&#x20;   (void)stock;
-
-&#x20;   (void)item_id;
-
-&#x20;   (void)error_code;
-
-&#x20;   (void)g_system_tick;
-
-
-
-&#x20;   {
-
-&#x20;       /* 从硬件寄存器（用户定义）读取硬币类型 */
-
-&#x20;       uint32_t coin_in = Hw_CoinAcceptor_ReadValue();
-
-&#x20;       if (coin_in > 0) {
-
-&#x20;           *coin_value = coin_in;
-
-&#x20;           *balance += coin_in;
-
-&#x20;           ret = 1;   /* 允许转换 */
-
-&#x20;       }
-
-&#x20;   }
-
-&#x20;   /* [[STABLE_USER_CODE_END:Driver_ReadCoinSensor]] */
-
-
+## 2. 在 Role 函数工作台（`Ctrl+Shift+R`）中编写 C 代码
+
+点击工具栏 **Role functions（`Ctrl+Shift+R`）**，无需在外部编辑器中手动查找标记，即可在查看完整函数的同时安全编辑：
+
+![Role 函数工作台](images/02_role_workbench.png)
+
+### 推荐分块式编写流程
+1. **左栏选择函数**：
+   - 支持按名称/说明搜索、按层筛选、`Stubs only` 筛选未实现函数。
+   - 点击 **Float List** 将函数列表分离为浮动窗口，最大化右侧完整函数预览宽度（点击 **Dock List** 恢复）。
+2. **规划处理块（`1. Block Outline`）**：
+   - 简单函数保持单个 `Main` 块即可（输出纯净 C 代码，不产生多余块注释）。
+   - 复杂逻辑可通过 **`+ Add Block`** 或 **`Preset...`**（`Guard -> Logic -> Output`、`Read -> Process -> Write`）拆分为清晰步骤。
+   - 在块列表上 **双击或按 `F2`** 可原地修改块名称。
+3. **编辑选中块代码（左下编辑器）**：
+   - 在编辑器内 **右键**（或点击 **`Insert Symbol...`**）即可插入 `*var`、`EVENT_<Layer>_...`、常量或 `from_state`/`event`/`ret = 0;`。
+   - 右侧**大型实时完整 C 函数预览**会随输入即时刷新，并用浅蓝色高亮当前编辑块。
 
 ---
 
+## 3. 顶部局部变量自动收集（`0. [Locals]`）
 
+为满足 **C89 / MISRA C:2012** 将局部变量集中声明在函数顶部的规范，StaTable 会在编辑时自动分析所有处理块：
 
-## 4. 文件级: 添加 include（v3.3.0 新功能）
-
-
-
-### 4.1 背景
-
-
-
-在函数级标记内写 #include 仅在该函数内有效。
-
-若想**在整个文件的所有函数中都可用**，需要使用
-
-**文件级标记**。
-
-
-
-### 4.2 生成的模板（v3.3.0 及以后）
-
-
-
-.c 文件的 include 段之后会输出空的文件级标记。
-
-
-
-&#x20;   /*==============================================================
-
-&#x20;    *  Include files
-
-&#x20;    *==============================================================*/
-
-
-
-&#x20;   #include "statable_role_functions_Driver.h"
-
-&#x20;   #include "Middleware/statable_role_functions_Middleware.h"
-
-&#x20;   #include "Application/statable_role_functions_Application.h"
-
-
-
-&#x20;   /* [[STABLE_USER_CODE_START]] */
-
-&#x20;   /* [[STABLE_USER_CODE_END]] */
-
-
-
-&#x20;   /*==============================================================
-
-&#x20;    *  Role function implementations
-
-&#x20;    *==============================================================*/
-
-
-
-### 4.3 手写添加 include
-
-
-
-&#x20;   /* [[STABLE_USER_CODE_START]] */
-
-&#x20;   #include "my_hardware.h"
-
-&#x20;   #include "custom_types.h"
-
-&#x20;   /* [[STABLE_USER_CODE_END]] */
-
-
-
-这样 my_hardware.h 的内容就能被同一文件内**所有 RoleFunc 引用**。
-
-
-
-### 4.4 重新生成时的保留
-
-
-
-文件级标记内的内容在重新生成时会**自动保护**。
-
-
-
-&#x20;   首次生成 → 空标记
-
-&#x20;     ↓
-
-&#x20;   用户添加 #include
-
-&#x20;     ↓
-
-&#x20;   设计变更 → 重新生成
-
-&#x20;     ↓
-
-&#x20;   标记内的 #include 被保留 ✅
-
-
-
-### 4.5 验证方法
-
-
-
-StaTable 提供官方测试来机械验证此行为。
-
-
-
-&#x20;   cd code
-
-&#x20;   python tools\\test_user_code_roundtrip.py
-
-
-
-该命令自动执行:
-
-
-
-1\. 从 XML 生成 C 代码
-
-2\. 向文件级标记注入 #include "user_roundtrip_test.h"
-
-3\. 执行**重新生成**（合并）
-
-4\. 检查 include 是否保留
-
-5\. gcc 编译 + ARM 链接
-
-
-
-Exit code 0 表示全部 PASS。
-
-
+- 块内的行内声明（如 `int32_t err = *oven_target_temp - *oven_current_temp;`）会自动提升到顶部 **`0. [Locals]`**（`int32_t err = 0;`），块内保留赋值 `err = ...;`。
+- 未声明局部变量的直接赋值（如 `duty_cmd = 50;`）会**无需按键自动检测**并在 **`0. [Locals]`** 中补全声明（`int32_t duty_cmd = 0;`）。
+- `static` 与编译期常量 `const` 变量会连同初始值一并保留在 `0. [Locals]`。
+- 随时点击第 0 行 **`0. [Locals]`** 即可微调类型和初始值（例如将 `int32_t duty_cmd = 0;` 改为 `uint8_t duty_cmd = 0U;`）。
 
 ---
 
+## 4. 关闭前 C 编译语法检查（`gcc` / `clang`）
 
+点击 **`Validate C`**、**`Save C Body`**，或在关闭对话框时（**`Check & Close`** / `×` / `Esc`），都会自动检查代码可编译性：
 
-## 5. 文件末尾: 辅助函数
+![C 语法错误高亮定位](images/03_role_syntax_error.png)
 
-
-
-### 5.1 TAIL 标记
-
-
-
-生成文件末尾有用户专用区域。
-
-
-
-&#x20;   /* [[STABLE_USER_CODE_TAIL_START]] */
-
-&#x20;   /* Write user-added code here (helper functions, etc.) */
-
-&#x20;   /* [[STABLE_USER_CODE_TAIL_END]] */
-
-
-
-### 5.2 用途
-
-
-
-- static 辅助函数
-
-- 文件作用域常量表
-
-- 宏定义
-
-
-
-&#x20;   /* [[STABLE_USER_CODE_TAIL_START]] */
-
-
-
-&#x20;   /* 内部用: 判断硬币类型 */
-
-&#x20;   static uint8_t classify_coin(uint32_t value)
-
-&#x20;   {
-
-&#x20;       if (value == 10)  return 1;
-
-&#x20;       if (value == 50)  return 2;
-
-&#x20;       if (value == 100) return 3;
-
-&#x20;       return 0;
-
-&#x20;   }
-
-
-
-&#x20;   /* [[STABLE_USER_CODE_TAIL_END]] */
-
-
-
-### 5.3 注意事项
-
-
-
-- TAIL 位于**文件末尾**，因此**其前面的函数无法引用**
-
-&#x20; （可先声明后使用，但会变复杂）
-
-- 想从角色函数使用的辅助函数，应将**原型声明放在文件级标记**中，
-
-&#x20; **函数体放在 TAIL** 中，这是常见做法
-
-
-
-&#x20;   /* [[STABLE_USER_CODE_START]] */
-
-&#x20;   #include "my_hardware.h"
-
-&#x20;   /* 原型声明 */
-
-&#x20;   static uint8_t classify_coin(uint32_t value);
-
-&#x20;   /* [[STABLE_USER_CODE_END]] */
-
-
-
-&#x20;   /* ... 角色函数群 ... */
-
-
-
-&#x20;   /* [[STABLE_USER_CODE_TAIL_START]] */
-
-&#x20;   static uint8_t classify_coin(uint32_t value) { /* ... */ }
-
-&#x20;   /* [[STABLE_USER_CODE_TAIL_END]] */
-
-
+- 当系统 `PATH` 中安装有 `gcc` 或 `clang` 时，StaTable 会使用项目全部 `SystemVariables`、`States`、`Events`、`Literals` 构造自包含编译单元执行 `-std=c99 -fsyntax-only -Wall` 检查（未安装编译器时自动回退到静态语法检查）。
+- 发现语法错误（例如行尾将 `;` 误写成 `:`）时：
+  1. 完整函数预览上方显示**红色错误横幅**（含块名、行列号、出错行与 `^` 指示）。
+  2. 块列表中标红 **`[ERR]`**。
+  3. **自动跳转**至出错块，并在左右两侧编辑器中同时红底高亮错误行。
+- 关闭时若存在错误，默认选择 **`Stay & Fix`** 返回修正；语法通过且有未保存修改时提示 **`Save & Close`**。
 
 ---
 
+## 5. 从 PowerSimBuilder 参照 Python 逻辑迁移到 C
 
+如已在 **PowerSimBuilder** 中完成仿真验证，可切换到选项卡 2（**Python Reference (PowerSimBuilder)**）：
 
-## 6. 编译·链接验证
+![PowerSimBuilder Python 参照](images/04_role_python_ref.png)
 
-
-
-### 6.1 语法验证
-
-
-
-&#x20;   cd code
-
-&#x20;   python tools\\verify_c_syntax.py --root output --compiler gcc --std c99 --strict
-
-
-
-### 6.2 ARM 链接验证
-
-
-
-&#x20;   python tools\\verify_arm_link.py --root output
-
-
-
-使用 Cortex-M 链接脚本进行实际链接验证。检测未解析符号。
-
-
-
-### 6.3 集成测试
-
-
-
-&#x20;   python tools\\test_user_code_roundtrip.py
-
-
-
-一次性执行:
-
-
-
-1\. 生成
-
-2\. 用户代码注入
-
-3\. 重新生成（合并）
-
-4\. 保留检查
-
-5\. gcc 编译
-
-6\. ARM 链接
-
-
+1. 点击 **`Link PowerSimBuilder...`** 关联 `*_powersim.py` 或 `.psbrole.json`（路径自动保存）。
+2. 查看只读 Python 实现后，可任选以下方式迁移至 C 工作台：
+   - **`Draft C from Python (Offline)`** — 离线 AST 转换 `self.globals["var"]` → `*var`、`return` → `ret = ...;`，并自动将局部变量归集到 `[Locals]`。
+   - **`Port Python -> C with AI...`** — 自动生成面向免费版 AI 的移植提示词，输出 MISRA C:2012 风格代码。
 
 ---
 
+## 6. 免费版 AI 辅助编写 C 代码
 
+点击 **`AI Fill Block...`**（仅补全当前块）或 **`AI Prompt (Full)...`**（生成整个函数）即可打开免费版 AI 提示词助手：
 
-## 7. 故障排查
+![AI 提示词助手](images/05_ai_prompt_freeplan.png)
 
-
-
-### Q1. 用户代码在重新生成后消失了
-
-
-
-检查:
-
-
-
-1\. 标记拼写错误（STABLE_USER_CODE_START 等）
-
-2\. 标记的**嵌套**（START 内是否写了 START）
-
-3\. code_merger.py 日志中是否出现 Replaced file user code
-
-
-
-### Q2. 局部变量声明出现警告
-
-
-
-症状: -Wdeclaration-after-statement 警告
-
-
-
-原因: 以 C89 模式编译
-
-
-
-对策: 用嵌套块 { ... } 包围，或指定 -std=c99 以上
-
-
-
-### Q3. 文件级标记中添加的 include 找不到
-
-
-
-症状: fatal error: my_hardware.h: No such file or directory
-
-
-
-原因: 包含路径未设置
-
-
-
-对策: 添加 -I 选项，或在 CMakeLists / Makefile 中指定路径
-
-
-
-### Q4. 函数级标记出现多个
-
-
-
-症状: 相同 name 的标记出现在多个位置
-
-
-
-对策: name 必须唯一。同一角色函数被多个单元格
-
-调用时，生成侧应合并为一个。
-
-
-
-### Q5. TAIL 标记内的函数从角色函数看不到
-
-
-
-原因: C 的声明顺序（TAIL 在文件末尾）
-
-
-
-对策: 将原型声明放在文件级标记中（参见 5.3）
-
-
+- 无需 API Key 即可配合 **ChatGPT / Gemini / Claude 免费网页版** 使用（也支持 `GEMINI_API_KEY` 免费额度直连）。
+- 将 AI 完整回复粘贴到 **`2a. Raw AI Reply`**，右侧 **`2b. Extracted Valid Output`** 仅提取并校验干净 C 代码，确认后点击 **`Apply C Role Code`** 安全应用。
 
 ---
 
+## 7. 修改设计后安全重新生成
 
+修改状态机并点击 **Code generation** 时：
 
-## 8. FAQ
+![代码生成对话框](images/09_code_generation.png)
 
+- 确认 **Merge: Enabled** 处于开启状态后再点击 **Save**。
+- 所有 Role 函数用户代码（`[Locals]` + 处理块）、文件顶部 `#include` 及底部 `TAIL` 辅助函数都会自动合并保留。
 
-
-### Q. 用户代码有 MISRA 违规，生成侧会检测吗？
-
-
-
-A. StaTable 的 MISRA 检查以**生成代码**为对象。
-
-用户代码在同一文件内，也在 cppcheck 的扫描范围内，
-
-但 **MISRA 合规是用户责任**。
-
-
-
-### Q. 不小心删除了标记本身？
-
-
-
-A. 下次生成时**标记会恢复**，内容会丢失。
-
-请不要删除标记，只编辑内部的代码。
-
-
-
-### Q. 想手动重写整个文件
-
-
-
-A. 不推荐。下次生成会覆盖大部分。
-
-如确有需要，请将生成目录置于 Git 管理外，
-
-**手动合并**。
-
-
-
-### Q. 想在标记之间使用其他标记（嵌套）
-
-
-
-A. 不支持。请保持扁平结构。
-
-
-
-### Q. 可以删除所有 (void) 行吗？
-
-
-
-A. 未使用变量会出现警告。**只删除使用的变量的 (void)**。
-
-
-
----
-
-
-
-## 变更历史
-
-
-
-| 版本 | 日期 | 内容 |
-
-|---|---|---|
-
-| v3.3.0 | 2026-10-04 | 添加文件级标记说明 |
-
-| v1.0 | 2026-10-04 | 初版创建 |
-
-
-
----
-
-
-
-*本指南配合 StaTable v3.3.0 发布而创建。*
-
+### MISRA C:2012 编写要点
+- 优先使用固定宽度整数类型（`uint8_t`、`uint16_t`、`int32_t`）及无符号后缀（`0U`、`250U`）。
+- Role 函数内避免动态内存分配（`malloc`/`free`）和无界循环。
+- 正常完成设 `ret = 0;`，异常或守卫条件不满足时设非零值（如 `ret = -1;`）。

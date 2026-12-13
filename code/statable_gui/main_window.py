@@ -103,6 +103,8 @@ except ImportError:
 
 # Validation / AI integration module
 from .validation_dialog import ValidationDialog
+from .ai_prompt_assistant_dialog import AiPromptAssistantDialog
+from .role_function_manager_dialog import RoleFunctionManagerDialog
 
 
 class MainWindow(QMainWindow):
@@ -302,6 +304,13 @@ class MainWindow(QMainWindow):
             self.open_layer_settings)
         toolbar.addAction(layer_btn)
 
+        role_mgr_btn = QAction(self.tr("Role functions"), self)
+        role_mgr_btn.setToolTip(
+            self.tr("Manage role functions and edit C / Python user code"))
+        role_mgr_btn.triggered.connect(
+            self.open_role_function_manager)
+        toolbar.addAction(role_mgr_btn)
+
         toolbar.addSeparator()
 
         validate_btn = QAction(self.tr("Validation / AI diagnosis"), self)
@@ -310,6 +319,13 @@ class MainWindow(QMainWindow):
         validate_btn.triggered.connect(
             self.open_validation_dialog)
         toolbar.addAction(validate_btn)
+
+        ai_prompt_btn = QAction(self.tr("AI Prompt"), self)
+        ai_prompt_btn.setToolTip(
+            self.tr("Open Free-Plan AI Prompt Assistant (Web AI & Gemini API)"))
+        ai_prompt_btn.triggered.connect(
+            self.open_ai_prompt_assistant)
+        toolbar.addAction(ai_prompt_btn)
 
         toolbar.addSeparator()
 
@@ -456,6 +472,13 @@ class MainWindow(QMainWindow):
             self.open_layer_settings)
         edit_menu.addAction(layer_settings_action)
 
+        role_mgr_action = QAction(
+            self.tr("Role Functions..."), self)
+        role_mgr_action.setShortcut("Ctrl+Shift+R")
+        role_mgr_action.triggered.connect(
+            self.open_role_function_manager)
+        edit_menu.addAction(role_mgr_action)
+
         validation_menu = menubar.addMenu(self.tr("Validate(&V)"))
         validate_action = QAction(
             self.tr("Validation / AI diagnosis..."), self)
@@ -463,6 +486,13 @@ class MainWindow(QMainWindow):
         validate_action.triggered.connect(
             self.open_validation_dialog)
         validation_menu.addAction(validate_action)
+
+        ai_prompt_action = QAction(
+            self.tr("AI Prompt Assistant (Free Plan)..."), self)
+        ai_prompt_action.setShortcut("Ctrl+Shift+A")
+        ai_prompt_action.triggered.connect(
+            self.open_ai_prompt_assistant)
+        validation_menu.addAction(ai_prompt_action)
 
         code_gen_menu = menubar.addMenu(self.tr("Code generation(&G)"))
         generate_action = QAction(
@@ -1202,8 +1232,80 @@ class MainWindow(QMainWindow):
         sm, gd = self._get_current_data()
         dialog = ValidationDialog(sm, gd, self)
         dialog.exec()
+        current_tab = self.tab_widget.currentWidget()
+        if current_tab is not None and hasattr(current_tab, 'update_mermaid'):
+            current_tab.update_mermaid()
         StaTableLogger.debug(
             "ValidationDialog closed")
+
+    def open_role_function_manager(self):
+        StaTableLogger.debug(
+            "MainWindow.open_role_function_manager called")
+        layers = self._get_all_layers()
+        if not layers:
+            QMessageBox.warning(
+                self, self.tr("Warning"),
+                self.tr("No layers are defined."))
+            return
+        cfg = self.config_manager.get_config()
+        c_dir = getattr(cfg, 'output_directory', '') or ''
+        dlg = RoleFunctionManagerDialog(
+            layers=layers,
+            global_defs=self.global_defs,
+            role_function_library=self.role_function_library,
+            literal_library=self.literal_library,
+            c_output_dir=c_dir,
+            on_modified=self._on_tab_data_modified,
+            parent=self,
+        )
+        dlg.exec()
+        if dlg.is_modified:
+            for index in range(self.tab_widget.count()):
+                tab = self.tab_widget.widget(index)
+                if hasattr(tab, 'settings') and hasattr(tab.settings, 'populate_role_table'):
+                    tab.settings.populate_role_table()
+                if hasattr(tab, 'update_mermaid'):
+                    tab.update_mermaid()
+        StaTableLogger.debug(
+            "RoleFunctionManagerDialog closed")
+
+    def open_ai_prompt_assistant(self):
+        StaTableLogger.debug(
+            "MainWindow.open_ai_prompt_assistant called")
+        sm, gd = self._get_current_data()
+        val_result = None
+        try:
+            from codegen.validate.validator import CodeGenerationValidator
+            val_result = CodeGenerationValidator().validate(sm, gd)
+        except Exception as e:
+            StaTableLogger.warning(f"Validation before AI prompt failed: {e}")
+
+        def _apply_changes(valid_reqs):
+            from codegen.validate.change_applier import ChangeApplier
+            applier = ChangeApplier(sm, gd)
+            res = applier.apply_all(valid_reqs)
+            if res.get('applied', 0) > 0:
+                self._on_tab_data_modified()
+                current_tab = self.tab_widget.currentWidget()
+                if current_tab is not None and hasattr(current_tab, 'update_mermaid'):
+                    current_tab.update_mermaid()
+            QMessageBox.information(
+                self,
+                self.tr("Apply Complete"),
+                f"Applied: {res.get('applied', 0)}\nFailed: {res.get('failed', 0)}",
+            )
+
+        dlg = AiPromptAssistantDialog(
+            sm=sm,
+            gd=gd,
+            validation_result=val_result,
+            initial_mode="diagnosis",
+            on_apply_changes=_apply_changes,
+            parent=self,
+        )
+        dlg.exec()
+        StaTableLogger.debug(
+            "AiPromptAssistantDialog closed")
 
     def open_code_generation_dialog(self):
         StaTableLogger.debug(

@@ -788,6 +788,10 @@ class SettingsPanel(QWidget):
         btn_role.addWidget(del_role_btn)
         role_layout.addLayout(btn_role)
 
+        manage_role_btn = QPushButton(self.tr("Manage / Edit Code..."))
+        manage_role_btn.clicked.connect(self.open_role_function_manager)
+        role_layout.addWidget(manage_role_btn)
+
         event_btn = QPushButton(self.tr("Event definitions..."))
         event_btn.clicked.connect(self.open_event_definition)
         role_layout.addWidget(event_btn)
@@ -992,6 +996,26 @@ class SettingsPanel(QWidget):
         if dlg.exec() == QDialog.Accepted:
             self.settings_changed.emit()
             StaTableLogger.info("Event definitions updated")
+
+    def open_role_function_manager(self):
+        """Open project-wide RoleFunctionManagerDialog (delegates to MainWindow if available)."""
+        win = self.window()
+        if win is not None and hasattr(win, "open_role_function_manager"):
+            win.open_role_function_manager()
+            return
+        from .role_function_manager_dialog import RoleFunctionManagerDialog
+        layer_name = getattr(self.sm, "layer_name", "") or "Application"
+        dlg = RoleFunctionManagerDialog(
+            layers=[(layer_name, self.sm)],
+            global_defs=self.global_defs,
+            role_function_library=self.role_function_library,
+            literal_library=self.literal_library,
+            parent=self,
+        )
+        dlg.exec()
+        if dlg.is_modified:
+            self.populate_role_table()
+            self.settings_changed.emit()
 
     # ------------------------------------------------------------------
     # Role function dialog helpers

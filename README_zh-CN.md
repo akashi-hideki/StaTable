@@ -10,6 +10,35 @@
 
 ---
 
+## v3.7.0 新增功能（Role 函数工作台 & 免费版 AI 提示词助手）
+
+### 亮点
+
+- **Block-First Role 函数 C 工作台（`Ctrl+Shift+R`）**
+  - 跨层 Role 函数一览，支持 **Float List / Dock List** 独立浮动列表以最大化编辑宽度。
+  - **处理块（Block）大纲式开发**：先规划处理块（`+ Add Block` / `Preset...`），在块列表上**双击或按 `F2` 直接改名**，逐块填写 C 代码（单块 `Main` 不输出多余注释）。
+  - **顶部 `[Locals]` 局部变量自动收集**：块内使用的追加局部变量会自动收集并置顶到可编辑的 **`0. [Locals]`** 区域，无需手动点击同步按钮。
+  - **大型实时完整函数预览（Full C Function）**：编辑过程中始终在右侧展示完整 C 函数（固定签名、自动识别的 `*var` 局部指针、`[Locals]`、各块代码、`return ret;`）并实时高亮当前块。
+  - **关闭前 C 编译语法检查（`gcc` / `clang -fsyntax-only` + 静态检查）**：在 `Validate C`、`Save C Body` 以及关闭窗口前（`Check & Close`）自动验证可编译性；出错时在顶部显示红色错误横幅（含块名、行列号与 `^` 指示）、列表标红 `[ERR]`、双编辑器红底高亮并自动跳转至错误行。
+  - **PowerSimBuilder Python 参照（只读）**：关联 `*_powersim.py` 或 `.psbrole.json`，支持离线 AST 转 C 草稿（`Draft C from Python`）或 AI 移植（`Port Python -> C with AI...`）。
+- **混合式免费版 AI 提示词助手（`Ctrl+Shift+A`）**
+  - **无需 API Key**：面向 ChatGPT / Gemini / Claude 免费网页版自动压缩上下文（显示 `Compact`/`Medium`/`Large` 及 Token 估算），同时支持 `GEMINI_API_KEY` 免费额度直连。
+  - **界面语言自动联动**（`en` / `zh` / `ja`）、**单行摘要 + 双击多行目标编辑（`Ctrl+Enter` 保存）**、**双栏提取预览（2a 原始回复 → 2b 校验后的干净代码/JSON）**与显式应用栏。
+- **图文用户手册与自动截图 / 演示动画生成**
+  - 用户手册（含截图与演示动画）：[简体中文](code/docs/USERS_MANUAL_zh.md) | [English](code/docs/USERS_MANUAL_en.md)
+
+### 界面截图（v3.7.0）
+
+| 主界面（7 层复合烹饪器具示例） | Role 函数工作台（分块编辑 + 自动 `[Locals]` + 完整函数预览） |
+|---|---|
+| ![StaTable 主界面](code/docs/images/01_main_window.png) | ![Role 函数工作台](code/docs/images/02_role_workbench.png) |
+
+| C 语法检查与错误高亮定位 | 免费版 AI 提示词助手（2a → 2b 提取预览） |
+|---|---|
+| ![C 语法错误高亮](code/docs/images/03_role_syntax_error.png) | ![AI 提示词助手](code/docs/images/05_ai_prompt_freeplan.png) |
+
+---
+
 ## v3.6.0 新增功能（通信监视器）
 
 **发布日期**：TBD（开发中）
@@ -87,7 +116,7 @@ StaTable 专为需要 **MISRA C:2012 兼容 C 代码生成**的嵌入式团队�
 
 ## 演示
 
-![Demo](docs/demo.gif)
+![Demo](code/docs/images/demo.gif)
 
 ---
 

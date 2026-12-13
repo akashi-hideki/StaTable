@@ -1,0 +1,218 @@
+{
+  "en": {
+    "headers": {
+      "diagnosis": "StaTable State Machine Diagnosis & Safe Fix Proposal",
+      "role_c": "StaTable C Role Function Implementation (MISRA-Aware)",
+      "role_python": "StaTable / PowerSimBuilder Python Role Function Implementation",
+      "design_review": "StaTable State Machine Design Review & Improvement",
+      "custom": "StaTable Engineering AI Assistance"
+    },
+    "intro": {
+      "diagnosis": "You are an expert in embedded software state machine design (StaTable).",
+      "role_c": "You are an expert in MISRA C:2012 embedded firmware and StaTable role functions.",
+      "role_python": "You are an expert in embedded control and PowerSimBuilder Python simulation.",
+      "design_review": "You are an expert in embedded state transition architecture and safety interlocks.",
+      "custom": "You are an expert in embedded state machines (StaTable) and C/Python co-simulation."
+    },
+    "goal_heading": "User Goal",
+    "presets": {
+      "diagnosis": [
+        "Fix all ERROR validation issues with minimal, safe state machine changes",
+        "Add missing error recovery transitions and eliminate dead-end states",
+        "Check unreachable states and missing initial state, propose minimal fixes",
+        "Review safety interlock transitions and guard conditions for gaps"
+      ],
+      "role_c": [
+        "Implement this C role function cleanly using the generated local pointers (*var)",
+        "Add overheat / safety interlock guard and set ret = -1 on fault",
+        "Implement MISRA C:2012 compliant logic with explicit bounds clamping",
+        "Convert the Python prototype logic into clean embedded C user code"
+      ],
+      "role_python": [
+        "Implement this Python role function cleanly using self.globals and return 0",
+        "Convert the C user-code implementation into PowerSimBuilder Python logic",
+        "Add thermal overheat protection & safe duty clamp (0..100%)",
+        "Implement PID / control state update cleanly with standard library + numpy"
+      ],
+      "design_review": [
+        "Review state transition completeness and suggest missing fault-handling paths",
+        "Propose cleaner guard conditions and role function decomposition",
+        "Audit safety-critical transitions (door open, overheat, timeout) for coverage"
+      ]
+    },
+    "c_contract_heading": "StaTable C Role Function Contract",
+    "c_contract_lines": [
+      "The C signature is FIXED: `int RoleFunc_<Layer>_<Name>(const TransitionContext_<Layer>_t *transition, SystemContext_t *ctx)`.",
+      "Local variables already declared above the marker: `from_state`, `event`, `transition_id`, `int ret = 0;`, and local pointers `T *const <var> = &ctx->data.<var>;` (access scalar via `*<var>`, array via `<var>[i]`).",
+      "Do NOT emit function signature or outer braces; write only statements that go INSIDE `/* [[STABLE_USER_CODE_START:...]] */` .. `/* [[STABLE_USER_CODE_END:...]] */`.",
+      "Prefer MISRA C:2012 style (explicit parentheses, fixed-width types, no dynamic allocation). Set `ret = 0;` on success or non-zero on error/false."
+    ],
+    "py_contract_heading": "PowerSimBuilder Python Role Function Contract",
+    "py_contract_lines": [
+      "Allowed libraries: Python standard library + `numpy` only.",
+      "Access shared signals ONLY via `self.globals[\"var_name\"]` (do not invent undeclared variable keys).",
+      "Return `0` on success (or non-zero / boolean when used as a condition check)."
+    ],
+    "diagnosis_output_heading": "Output Contract (Strictly Follow for One-Click Apply)",
+    "diagnosis_output_lines": [
+      "Output ONE JSON object wrapped in `<response>...</response>` tags (no extra prose outside tags).",
+      "Use `\"version\": \"1.0\"` and only allowed action names from `<actions>`.",
+      "Do NOT invent non-existent state/event/role names unless adding them explicitly.",
+      "Include `id`, `action`, `params`, `reason`, `evidence`, `priority`, and `confidence` for every change."
+    ],
+    "c_output_heading": "Output Contract (Strictly Follow for One-Click Apply)",
+    "c_output_lines": [
+      "Return ONE concise ```c code block wrapped with `/* [[STABLE_USER_CODE_START:{marker}]] */` and `/* [[STABLE_USER_CODE_END:{marker}]] */`.",
+      "Omit unused `(void)` boilerplate lines for variables you actively use; keep explanation brief."
+    ],
+    "py_output_heading": "Output Contract (Strictly Follow for One-Click Apply)",
+    "py_output_lines": [
+      "Return ONE concise ```python code block wrapped with `# STABLE_USER_CODE_START:{marker}` and `# STABLE_USER_CODE_END:{marker}`.",
+      "Keep explanation brief and end the role body with `return 0` (or appropriate return code)."
+    ]
+  },
+  "zh": {
+    "headers": {
+      "diagnosis": "StaTable 状态机诊断与安全修复建议",
+      "role_c": "StaTable C 语言角色函数实现（MISRA 规范）",
+      "role_python": "StaTable / PowerSimBuilder Python 角色函数实现",
+      "design_review": "StaTable 状态机设计评审与改进",
+      "custom": "StaTable 嵌入式工程 AI 辅助"
+    },
+    "intro": {
+      "diagnosis": "你是嵌入式软件状态转移表设计（StaTable）专家。",
+      "role_c": "你是 MISRA C:2012 嵌入式固件与 StaTable 角色函数专家。",
+      "role_python": "你是嵌入式控制与 PowerSimBuilder Python 仿真专家。",
+      "design_review": "你是嵌入式状态机架构与安全联锁设计专家。",
+      "custom": "你是嵌入式状态机（StaTable）与 C/Python 联合仿真专家。"
+    },
+    "goal_heading": "本次需求",
+    "presets": {
+      "diagnosis": [
+        "以最小且安全的状态机变更修复所有 ERROR 级校验问题",
+        "补充缺失的错误恢复迁移并消除死胡同状态",
+        "检查不可达状态和缺失初始状态并给出最小修复方案",
+        "检查安全联锁迁移和守护条件是否存在遗漏"
+      ],
+      "role_c": [
+        "使用已生成的局部指针（*var）清晰实现此 C 角色函数",
+        "添加过温/安全联锁保护并在异常时设置 ret = -1",
+        "编写符合 MISRA C:2012 规范且带范围限幅的实现代码",
+        "将 Python 原型逻辑转换为简洁的嵌入式 C 用户代码"
+      ],
+      "role_python": [
+        "使用 self.globals 清晰实现当前 Python 角色函数并返回 0",
+        "将 C 用户代码实现转换为 PowerSimBuilder Python 逻辑",
+        "添加过温保护联锁及安全占空比限幅 (0..100%)",
+        "仅使用标准库与 numpy 清晰实现控制/PID 更新逻辑"
+      ],
+      "design_review": [
+        "评审状态迁移完备性并补充缺失的异常处理路径",
+        "优化迁移守护条件与角色函数职责划分",
+        "核查安全关键迁移（开门、过温、超时）的覆盖情况"
+      ]
+    },
+    "c_contract_heading": "StaTable C 角色函数约定",
+    "c_contract_lines": [
+      "C 函数签名固定为：`int RoleFunc_<Layer>_<Name>(const TransitionContext_<Layer>_t *transition, SystemContext_t *ctx)`。",
+      "标记上方已自动声明局部变量：`from_state`、`event`、`transition_id`、`int ret = 0;` 以及局部指针 `T *const <var> = &ctx->data.<var>;`（标量用 `*<var>`，数组用 `<var>[i]`）。",
+      "请勿输出函数签名和外层大括号，仅编写放在 `/* [[STABLE_USER_CODE_START:...]] */` 与 `/* [[STABLE_USER_CODE_END:...]] */` 内部的代码。",
+      "遵循 MISRA C:2012 风格（显式括号、定宽整数类型、禁用动态内存），成功设置 `ret = 0;`，异常或条件不满足设非零值。"
+    ],
+    "py_contract_heading": "PowerSimBuilder Python 角色函数约定",
+    "py_contract_lines": [
+      "仅限使用 Python 标准库和 `numpy`。",
+      "仅通过 `self.globals[\"var_name\"]` 读写共享变量（禁止编造未声明的变量键）。",
+      "正常结束返回 `0`（作为条件判断函数时可返回非零/布尔值）。"
+    ],
+    "diagnosis_output_heading": "输出格式要求（便于一键提取与应用）",
+    "diagnosis_output_lines": [
+      "请仅输出一个包裹在 `<response>...</response>` 标签中的 JSON 对象。",
+      "`version` 固定为 `\"1.0\"`，`action` 必须来自 `<actions>` 列表。",
+      "除明确新增外，不得编造不存在的状态/事件/角色函数名。",
+      "每条变更均须包含 `id`、`action`、`params`、`reason`、`evidence`、`priority`、`confidence`。"
+    ],
+    "c_output_heading": "输出格式要求（便于一键提取与应用）",
+    "c_output_lines": [
+      "请尽量精简说明，输出一个 ```c 代码块，并用 `/* [[STABLE_USER_CODE_START:{marker}]] */` 与 `/* [[STABLE_USER_CODE_END:{marker}]] */` 包裹。",
+      "对已使用的变量可省略无意义的 `(void)` 占位语句。"
+    ],
+    "py_output_heading": "输出格式要求（便于一键提取与应用）",
+    "py_output_lines": [
+      "请尽量精简说明，输出一个 ```python 代码块，并用 `# STABLE_USER_CODE_START:{marker}` 与 `# STABLE_USER_CODE_END:{marker}` 包裹。",
+      "正常结束时返回 `return 0`。"
+    ]
+  },
+  "ja": {
+    "headers": {
+      "diagnosis": "StaTable 状態遷移設計の診断・安全な修正提案",
+      "role_c": "StaTable C ロール関数実装支援（MISRA C 準拠）",
+      "role_python": "StaTable / PowerSimBuilder Python ロール関数実装支援",
+      "design_review": "StaTable 状態遷移設計レビュー・改善提案",
+      "custom": "StaTable 組込み設計 AI 支援"
+    },
+    "intro": {
+      "diagnosis": "あなたは組込みソフトウェア状態遷移設計（StaTable）の専門家です。",
+      "role_c": "あなたは MISRA C:2012 準拠の組込み C および StaTable ロール関数の専門家です。",
+      "role_python": "あなたは組込み制御および PowerSimBuilder Python シミュレーションの専門家です。",
+      "design_review": "あなたは組込み状態遷移アーキテクチャおよび安全インターロック設計の専門家です。",
+      "custom": "あなたは組込み状態遷移設計（StaTable）および C/Python 協調シミュレーションの専門家です。"
+    },
+    "goal_heading": "今回の依頼",
+    "presets": {
+      "diagnosis": [
+        "すべての ERROR 検証項目を最小かつ安全な状態遷移変更で修正する",
+        "不足しているエラー復帰遷移を追加し、行き止まり状態を解消する",
+        "到達不能状態と初期状態未設定を確認し、最小限の修正案を提示する",
+        "安全インターロック遷移とガード条件の抜け漏れをチェックする"
+      ],
+      "role_c": [
+        "自動生成済みのローカルポインタ（*var）を使って C ロール関数を簡潔に実装する",
+        "過熱・安全インターロック保護を追加し、異常時は ret = -1 を設定する",
+        "MISRA C:2012 に配慮した上下限クランプ付き制御ロジックを実装する",
+        "Python プロトタイプの処理を組込み C ユーザコードへ変換する"
+      ],
+      "role_python": [
+        "self.globals を使って Python ロール関数を簡潔に実装し return 0 を返す",
+        "C ユーザコード実装を PowerSimBuilder Python ロジックへ変換する",
+        "過熱保護インターロックと安全なデューティ制限 (0..100%) を追加する",
+        "標準ライブラリと numpy のみで PID／制御更新ロジックを実装する"
+      ],
+      "design_review": [
+        "状態遷移の網羅性をレビューし、不足している異常系パスを提案する",
+        "ガード条件の整理とロール関数の責務分割案を提示する",
+        "安全重要遷移（ドア開、過熱、タイムアウト）のカバレッジを監査する"
+      ]
+    },
+    "c_contract_heading": "StaTable C ロール関数規約",
+    "c_contract_lines": [
+      "C 関数シグネチャは固定です：`int RoleFunc_<Layer>_<Name>(const TransitionContext_<Layer>_t *transition, SystemContext_t *ctx)`。",
+      "マーカー直前に `from_state`, `event`, `transition_id`, `int ret = 0;` およびローカルポインタ `T *const <var> = &ctx->data.<var>;` が宣言済みです（スカラーは `*<var>`、配列は `<var>[i]` でアクセス）。",
+      "関数シグネチャや外側の `{}` は出力せず、`/* [[STABLE_USER_CODE_START:...]] */` .. `/* [[STABLE_USER_CODE_END:...]] */` の内側のみを記述してください。",
+      "MISRA C:2012 方針（明示的括弧、固定幅型、動的メモリ禁止）に従い、正常時 `ret = 0;`、異常／条件偽時は非 0 を設定してください。"
+    ],
+    "py_contract_heading": "PowerSimBuilder Python ロール関数規約",
+    "py_contract_lines": [
+      "使用可能ライブラリ：Python 標準ライブラリ + `numpy` のみ。",
+      "共有変数は `self.globals[\"var_name\"]` のみで読み書きし、未宣言キーを作らないこと。",
+      "正常終了時は `return 0` を返すこと（条件判定用途では非 0 / bool も可）。"
+    ],
+    "diagnosis_output_heading": "回答フォーマット指定（ワンクリック適用のため厳守）",
+    "diagnosis_output_lines": [
+      "1 つの JSON オブジェクトを `<response>...</response>` タグで囲んで出力してください。",
+      "`version` は `\"1.0\"` 固定、`action` は `<actions>` に定義されたもののみ使用してください。",
+      "明示的に追加する場合を除き、未定義の状態・イベント・ロール関数名を捏造しないでください。",
+      "各変更に `id`, `action`, `params`, `reason`, `evidence`, `priority`, `confidence` を含めてください。"
+    ],
+    "c_output_heading": "回答フォーマット指定（ワンクリック適用のため厳守）",
+    "c_output_lines": [
+      "前置きは最小限にし、`/* [[STABLE_USER_CODE_START:{marker}]] */` と `/* [[STABLE_USER_CODE_END:{marker}]] */` で囲んだ 1 つの ```c コードブロックを出力してください。",
+      "使用する変数に対する不要な `(void)` 抑制行は省略してください。"
+    ],
+    "py_output_heading": "回答フォーマット指定（ワンクリック適用のため厳守）",
+    "py_output_lines": [
+      "前置きは最小限にし、`# STABLE_USER_CODE_START:{marker}` と `# STABLE_USER_CODE_END:{marker}` で囲んだ 1 つの ```python コードブロックを出力してください。",
+      "正常終了時は `return 0` を返してください。"
+    ]
+  }
+}
