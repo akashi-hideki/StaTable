@@ -46,6 +46,10 @@ Issues = "https://github.com/akashi-hideki/StaTable/issues"
 where = ["."]
 include = ["statable*", "codegen*", "statable_gui*"]
 
+[tool.setuptools.package-data]
+"codegen.validate.data" = ["*.json"]
+"statable_gui.i18n" = ["*.qm"]
+
 [tool.mypy]
 python_version = "3.10"
 warn_unused_configs = true
