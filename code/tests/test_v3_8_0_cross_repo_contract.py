@@ -115,3 +115,92 @@ def test_legacy_xml_without_trigger_or_delivery_type_loads_cleanly(tmp_path: Pat
     assert "GO" in sm.events
     assert sm.events["GO"].delivery_type == EventDeliveryType.DIRECT
     assert any(v.name == "legacy_mode" for v in gdefs.variables)
+    assert "psb_event_schedule" not in loaded[5]
+
+
+def test_regression_existing_then_added_then_reload_existing_preserves_all_data(tmp_path: Path):
+    """Regression: (1) existing XML without schedule -> (2) add schedule -> (3) clear/reload existing."""
+    sm, gdefs = _make_oven_driver_sm()
+
+    # Pattern 1: Existing data (no schedule) -> save -> reload -> still no <PowerSimEventSchedule>
+    p_existing = tmp_path / "existing.xml"
+    project_to_xml([("DriverInput", sm)], gdefs, str(p_existing))
+    assert "<PowerSimEventSchedule>" not in p_existing.read_text(encoding="utf-8")
+    tabs1, gd1, _, _, _, ps1 = project_from_xml(str(p_existing))
+    assert ps1.get("psb_event_schedule", []) == []
+    assert len(tabs1[0][1].events) == 2
+    assert len(tabs1[0][1].transitions) == 2
+
+    # Pattern 2: Add Event Schedule (event + global + input, mixed enabled/live_button) -> save -> reload
+    added_sched = [
+        {
+            "time": 12.5,
+            "kind": "event",
+            "target": "",
+            "layer": "DriverInput",
+            "event": "DOOR_OPEN",
+            "port": "",
+            "value": 1.0,
+            "enabled": True,
+            "live_button": True,
+        },
+        {
+            "time": 0.0,
+            "kind": "global",
+            "target": "",
+            "layer": "",
+            "event": "",
+            "port": "stage_mode",
+            "value": 3.0,
+            "enabled": False,
+            "live_button": True,
+        },
+        {
+            "time": 45.0,
+            "kind": "input",
+            "target": "Door Open Switch",
+            "layer": "",
+            "event": "",
+            "port": "value",
+            "value": 0.0,
+            "enabled": True,
+            "live_button": False,
+        },
+    ]
+    p_added = tmp_path / "added.xml"
+    project_to_xml(tabs1, gd1, str(p_added), project_settings={"psb_event_schedule": added_sched})
+    assert "<PowerSimEventSchedule>" in p_added.read_text(encoding="utf-8")
+    tabs2, gd2, _, _, _, ps2 = project_from_xml(str(p_added))
+    reloaded = ps2["psb_event_schedule"]
+    assert reloaded == added_sched
+    # Existing SM data must be completely intact
+    assert set(tabs2[0][1].events.keys()) == {"DOOR_OPEN", "DOOR_CLOSE"}
+    assert len(tabs2[0][1].transitions) == 2
+    assert gd2.variables[0].name == "stage_mode"
+
+    # Pattern 3: Reload original existing data after added data -> schedule resets to empty cleanly
+    tabs3, gd3, _, _, _, ps3 = project_from_xml(str(p_existing))
+    assert ps3.get("psb_event_schedule", []) == []
+    assert set(tabs3[0][1].events.keys()) == {"DOOR_OPEN", "DOOR_CLOSE"}
+    assert len(tabs3[0][1].transitions) == 2
+    _ = gd3
+
+
+def test_regression_existing_sample_xml_files_load_and_roundtrip_without_schedule(tmp_path: Path):
+    """Load any existing sample XMLs in repo and verify clean load + zero-schedule preservation."""
+    repo_root = CODE_DIR.parent
+    sample_xmls = list((repo_root / "examples").glob("**/*.xml")) if (repo_root / "examples").is_dir() else []
+    for x in sample_xmls[:5]:
+        tabs, gd, rf_lib, cond_lib, lit_lib, ps = project_from_xml(str(x))
+        assert len(tabs) >= 1
+        out_x = tmp_path / x.name
+        project_to_xml(
+            tabs,
+            gd,
+            str(out_x),
+            role_function_library=rf_lib,
+            condition_library=cond_lib,
+            literal_library=lit_lib,
+            project_settings=ps,
+        )
+        assert "<PowerSimEventSchedule>" not in out_x.read_text(encoding="utf-8")
