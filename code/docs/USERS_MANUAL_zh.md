@@ -226,3 +226,20 @@ python code/tools/build_release_package.py --version 3.7.0
 # 运行冒烟测试（0~3 级）
 python -m statable --smoke-test --smoke-level=3
 ```
+
+
+---
+
+## PowerSimBuilder v1.20.0 联动（事件计划与 ISR/IRQ 可视化）
+
+### 事件定义：传递方式与 `ISR / PSB IRQ` 列
+- 打开 **事件定义**（`Edit -> Event Definitions...`）。
+- 可直接在表格内切换 **Delivery type**（`DIRECT` / `QUEUE` / `DOUBLE`），或点击 **Delivery & ISR Settings...**：
+  - `DIRECT` / `DOUBLE` 会显示 **`ISR -> irq_<EVENT>`**（在 PowerSimBuilder MCU 子系统中生成对应的硬件中断输入端口）。
+  - `QUEUE` 会显示 **`SW Queue`**（在 PowerSimBuilder 中作为软件队列事件 `[SW] <Layer>:<EVENT>` 触发）。
+- 完全向后兼容旧版 StaTable XML 工程与既有生成的 C 代码。
+
+### PowerSimBuilder 事件计划（`Code generation -> PowerSimBuilder Event Schedule...`）
+- 自动根据当前打开的层、事件与 `SystemVariables` 生成初始事件计划。
+- 使用前缀匹配下拉框（`Layer`、`Event / Variable`、`Value`）与时间数值框（`Time (s)`），无需手动输入符号名。
+- 点击 **Validate** 验证事件与变量是否匹配当前工程，点击 **Export JSON...** 导出供 PowerSimBuilder 使用的 JSON 文件，或点击 **Import JSON...** 导入并校验外部计划文件。

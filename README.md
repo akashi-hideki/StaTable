@@ -53,8 +53,8 @@
 
 StaTable pairs directly with **[PowerSimBuilder (v1.20.0)](https://github.com/akashi-hideki/PowerSimBuilder/releases/tag/v1.20.0)** to provide a complete **State-Machine Design -> Virtual-HIL Simulation -> MISRA C:2012 Firmware** workflow:
 
-1. **Design State Machines & Variables in StaTable (`v3.7.0`)**: Author hierarchical layers, `Events`, `SystemVariables`, and `STABLE_USER_CODE` role functions in XML / C.
-2. **Closed-Loop Virtual-HIL Simulation in PowerSimBuilder (`v1.20.0`)**: Import the StaTable XML into PowerSimBuilder's MCU Subsystem (`ControllerBox` + `MCU ADC` / `MTU` / `ExtIRQ`), run **Event Schedule** & **Live Event Trigger** fault/signal injection (hardware signal sources, `[VAR]` globals, `[SW]` StaTable events), and inspect both `Outputs` and `Inputs` waveforms with real-time `IRQ Log` traces.
+1. **Design State Machines, ISR Attributes & Variables in StaTable (`v3.7.0+`)**: Author hierarchical layers, `Events` (with inline `DIRECT` / `QUEUE` / `DOUBLE` selection and live `ISR -> irq_<EVENT>` vs `SW Queue` visibility), `SystemVariables`, and `STABLE_USER_CODE` role functions in XML / C—100% backward-compatible with all existing StaTable XML projects and generated C code.
+2. **Export/Import Event Schedules & Run Closed-Loop Virtual-HIL in PowerSimBuilder (`v1.20.0`)**: Export BOM-free **PowerSimBuilder Event Schedule** JSON (`Code generation -> PowerSimBuilder Event Schedule...` with zero-typing prefix-match ComboBoxes) or import/validate existing schedules, then run **Event Schedule** & **Live Event Trigger** fault/signal injection in PowerSimBuilder with `Outputs` / `Inputs` waveform plotting and real-time `IRQ Log` traces.
 3. **Custom MCU Packs & CI Portability**: Author and bundle custom MCU peripheral packs with `McuVendorPackStudio` (Windows EXE + Linux Python package).
 4. **Sync Verified Logic Back to Embedded C**: Open the simulation-verified `*_powersim.py` / `.psbrole.json` inside StaTable's **Role Function Workbench (`Ctrl+Shift+R`)** and port cleanly to MISRA C:2012-friendly C code.
 

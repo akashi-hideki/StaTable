@@ -227,3 +227,20 @@ python code/tools/build_release_package.py --version 3.7.0
 # Run smoke tests (levels 0-3)
 python -m statable --smoke-test --smoke-level=3
 ```
+
+
+---
+
+## PowerSimBuilder v1.20.0 Integration (Event Schedule & ISR/IRQ Visibility)
+
+### Event Definitions: Delivery Type & `ISR / PSB IRQ` Column
+- Open **Event definitions** (`Edit -> Event Definitions...`).
+- Change **Delivery type** (`DIRECT` / `QUEUE` / `DOUBLE`) directly in the table or via **Delivery & ISR Settings...**:
+  - `DIRECT` / `DOUBLE` displays **`ISR -> irq_<EVENT>`** (exposed as an interrupt input port in PowerSimBuilder's MCU Subsystem).
+  - `QUEUE` displays **`SW Queue`** (dispatched via software queue `[SW] <Layer>:<EVENT>`).
+- Existing StaTable XML files and generated MISRA C code remain 100% backward-compatible.
+
+### PowerSimBuilder Event Schedule (`Code generation -> PowerSimBuilder Event Schedule...`)
+- Automatically generates a starter schedule from all open layers, events, and `SystemVariables`.
+- Uses prefix-match ComboBoxes (`Layer`, `Event / Variable`, `Value`) and a time spinbox (`Time (s)`) to avoid manual typing.
+- Click **Validate** to verify symbols against your StaTable project, **Export JSON...** for PowerSimBuilder (`PSB_EVENT_SCHEDULE_FILE`), or **Import JSON...** to check an existing schedule.

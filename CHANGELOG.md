@@ -1,4 +1,14 @@
-﻿## [3.7.0] — 2026-12-13
+﻿## [Unreleased]
+
+### Added
+- **PowerSimBuilder v1.20.0 Event Schedule JSON Export / Import (`statable/psb_event_schedule.py`, `statable_gui/psb_event_schedule_dialog.py`)**:
+  - Accessible via **Code generation -> PowerSimBuilder Event Schedule...** with zero-typing prefix-match ComboBoxes (`Layer`, `Event / Variable`, `Value`) and `QDoubleSpinBox` (`Time (s)`), exporting BOM-free UTF-8 JSON compatible with `PSB_EVENT_SCHEDULE_FILE` / `EventScheduleForm` and validating imported schedules against open layers, events, and `SystemVariables`.
+- **Event Delivery & PowerSimBuilder `irq_*` Visualization (`statable_gui/event_definition_dialog.py`)**:
+  - Expanded `EventDefinitionDialog` to 9 columns (`Delivery type` inline `QComboBox`, `ISR / PSB IRQ` showing `ISR -> irq_<NAME>` vs `SW Queue`, `Trigger`, and `Delivery & ISR Settings...` button) plus dynamic PowerSimBuilder port hints in `EventEditDialog`.
+  - Added Simplified Chinese translations (`statable_zh_CN.ts` / `.qm`).
+- **Backward Compatibility**: XML schema (`xml_io.py`) and C code generation (`codegen/`) remain unchanged; existing projects and generated C code are 100% preserved.
+
+## [3.7.0] — 2026-12-13
 
 ### Added
 - **Role Function Workbench & Block-First C Editor (`Ctrl+Shift+R`) — PowerSimBuilder Interoperability**:

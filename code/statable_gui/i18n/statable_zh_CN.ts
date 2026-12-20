@@ -2978,4 +2978,89 @@ Please paste into ChatGPT or similar and ask.</source>
         <translation type="unfinished">#VALUE!</translation>
     </message>
 </context>
+<context>
+    <name>MainWindow</name>
+    <message>
+        <source>PowerSimBuilder Event Schedule...</source>
+        <translation>PowerSimBuilder 事件计划...</translation>
+    </message>
+</context>
+<context>
+    <name>EventDefinitionDialog</name>
+    <message>
+        <source>Delivery &amp; ISR Settings...</source>
+        <translation>传递与 ISR 设置...</translation>
+    </message>
+</context>
+<context>
+    <name>PsbEventScheduleDialog</name>
+    <message>
+        <source>PowerSimBuilder Event Schedule (Export / Import)</source>
+        <translation>PowerSimBuilder 事件计划（导出 / 导入）</translation>
+    </message>
+    <message>
+        <source>Author or validate Event Schedule JSON compatible with PowerSimBuilder v1.20.0 (PSB_EVENT_SCHEDULE_FILE / EventScheduleForm).</source>
+        <translation>编写或验证兼容 PowerSimBuilder v1.20.0（PSB_EVENT_SCHEDULE_FILE / EventScheduleForm）的事件计划 JSON。</translation>
+    </message>
+    <message>
+        <source>Generate from Project</source>
+        <translation>从工程生成</translation>
+    </message>
+    <message>
+        <source>+ Add Event</source>
+        <translation>+ 添加事件</translation>
+    </message>
+    <message>
+        <source>+ Add Variable</source>
+        <translation>+ 添加变量</translation>
+    </message>
+    <message>
+        <source>- Remove</source>
+        <translation>- 删除</translation>
+    </message>
+    <message>
+        <source>t_end (s):</source>
+        <translation>结束时间 (s):</translation>
+    </message>
+    <message>
+        <source>Import JSON...</source>
+        <translation>导入 JSON...</translation>
+    </message>
+    <message>
+        <source>Export JSON...</source>
+        <translation>导出 JSON...</translation>
+    </message>
+    <message>
+        <source>Validate</source>
+        <translation>验证</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>关闭</translation>
+    </message>
+    <message>
+        <source>Schedule Validation</source>
+        <translation>计划验证</translation>
+    </message>
+    <message>
+        <source>All schedule entries match current StaTable layers, events, and variables.</source>
+        <translation>所有计划条目均与当前 StaTable 层、事件和变量匹配。</translation>
+    </message>
+    <message>
+        <source>Import PowerSimBuilder Event Schedule JSON</source>
+        <translation>导入 PowerSimBuilder 事件计划 JSON</translation>
+    </message>
+    <message>
+        <source>Export PowerSimBuilder Event Schedule JSON</source>
+        <translation>导出 PowerSimBuilder 事件计划 JSON</translation>
+    </message>
+    <message>
+        <source>Import Error</source>
+        <translation>导入错误</translation>
+    </message>
+    <message>
+        <source>Export Error</source>
+        <translation>导出错误</translation>
+    </message>
+</context>
 </TS>
