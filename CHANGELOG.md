@@ -6,6 +6,10 @@
 - **Event Delivery & PowerSimBuilder `irq_*` Visualization (`statable_gui/event_definition_dialog.py`)**:
   - Expanded `EventDefinitionDialog` to 9 columns (`Delivery type` inline `QComboBox`, `ISR / PSB IRQ` showing `ISR -> irq_<NAME>` vs `SW Queue`, `Trigger`, and `Delivery & ISR Settings...` button) plus dynamic PowerSimBuilder port hints in `EventEditDialog`.
   - Added Simplified Chinese translations (`statable_zh_CN.ts` / `.qm`).
+- **PowerSimBuilder `IRQ Log` Transition Coverage (`statable/psb_trace_coverage.py`, `PsbIrqLogCoverageDialog`)**:
+  - Paste or load `LivePlotMonitorForm` `IRQ Log` output (`[IRQ]` / `[STATE] Layer: A -> B`) via **IRQ Log Coverage...** inside `PsbEventScheduleDialog` to inspect covered/uncovered transitions and fired/unfired events.
+- **Cross-Repo Contract & Legacy XML Compatibility Tests (`test_v3_8_0_cross_repo_contract.py`)**:
+  - Verifies XML (`delivery_type`, `SystemVariables`), `Event Schedule` JSON against `LiveEventDispatcher`, and clean loading of legacy v2.x/v3.5 XMLs.
 - **Backward Compatibility**: XML schema (`xml_io.py`) and C code generation (`codegen/`) remain unchanged; existing projects and generated C code are 100% preserved.
 
 ## [3.7.0] — 2026-12-13

@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
     QHeaderView,
     QLabel,
     QMessageBox,
+    QPlainTextEdit,
     QPushButton,
     QTableWidget,
     QTableWidgetItem,
@@ -32,7 +33,93 @@ from statable.psb_event_schedule import (
     import_psb_event_schedule,
     validate_schedule_against_project,
 )
+from statable.psb_trace_coverage import compute_transition_coverage, parse_psb_irq_log
 from statable.state_machine import StateMachine
+
+
+class PsbIrqLogCoverageDialog(QDialog):
+    """Paste or load PowerSimBuilder IRQ Log and inspect transition coverage."""
+
+    def __init__(self, state_machines: Sequence[StateMachine], parent=None):
+        super().__init__(parent)
+        self.state_machines = list(state_machines)
+        self.setWindowTitle(self.tr("PowerSimBuilder IRQ Log Coverage"))
+        self.setMinimumSize(780, 520)
+
+        layout = QVBoxLayout(self)
+        layout.addWidget(
+            QLabel(
+                self.tr(
+                    "Paste lines from PowerSimBuilder LivePlotMonitorForm IRQ Log "
+                    "(or load a .txt/.log file) to check state-transition coverage:"
+                )
+            )
+        )
+
+        self.log_edit = QPlainTextEdit()
+        self.log_edit.setPlaceholderText(
+            "[t=30.081s] [IRQ  ] irq_DOOR_OPEN -> DriverInput:DOOR_OPEN\n"
+            "[t=30.081s] [STATE] DriverInput: InIdle -> InDoorOpen"
+        )
+        self.log_edit.setFont(QFont("Consolas", 9))
+        layout.addWidget(self.log_edit, stretch=1)
+
+        btn_row = QHBoxLayout()
+        btn_load = QPushButton(self.tr("Load Log File..."))
+        btn_load.clicked.connect(self._on_load_file)
+        btn_analyze = QPushButton(self.tr("Analyze Coverage"))
+        btn_analyze.clicked.connect(self.analyze)
+        btn_row.addWidget(btn_load)
+        btn_row.addWidget(btn_analyze)
+        btn_row.addStretch()
+        layout.addLayout(btn_row)
+
+        self.summary_label = QLabel("")
+        self.summary_label.setFont(QFont("Segoe UI", 9, QFont.Bold))
+        layout.addWidget(self.summary_label)
+
+        self.report_edit = QPlainTextEdit()
+        self.report_edit.setReadOnly(True)
+        self.report_edit.setFont(QFont("Consolas", 9))
+        layout.addWidget(self.report_edit, stretch=1)
+
+        close_btn = QPushButton(self.tr("Close"))
+        close_btn.clicked.connect(self.accept)
+        layout.addWidget(close_btn, alignment=Qt.AlignRight)
+
+    def _on_load_file(self) -> None:
+        path, _ = QFileDialog.getOpenFileName(
+            self, self.tr("Open PowerSimBuilder IRQ Log"), "", "Log/Text Files (*.txt *.log);;All Files (*)"
+        )
+        if not path:
+            return
+        with open(path, encoding="utf-8-sig", errors="replace") as f:
+            self.log_edit.setPlainText(f.read())
+        self.analyze()
+
+    def analyze(self) -> None:
+        entries = parse_psb_irq_log(self.log_edit.toPlainText())
+        rep = compute_transition_coverage(entries, self.state_machines)
+        self.summary_label.setText(
+            f"Transition Coverage: {rep.covered_transitions}/{rep.total_transitions} "
+            f"({rep.coverage_percent:.1f}%)  |  Events fired: {len(rep.fired_events)}"
+        )
+        lines = [
+            f"=== Covered Transitions ({len(rep.covered_list)}) ===",
+            *(rep.covered_list or ["(none)"]),
+            "",
+            f"=== Uncovered Transitions ({len(rep.uncovered_list)}) ===",
+            *(rep.uncovered_list or ["(none)"]),
+            "",
+            f"=== Fired Events ({len(rep.fired_events)}) ===",
+            *(rep.fired_events or ["(none)"]),
+            "",
+            f"=== Unfired Events ({len(rep.unfired_events)}) ===",
+            *(rep.unfired_events or ["(none)"]),
+        ]
+        if rep.unexpected_transitions:
+            lines.extend(["", f"=== Unexpected Transitions ({len(rep.unexpected_transitions)}) ===", *rep.unexpected_transitions])
+        self.report_edit.setPlainText("\n".join(lines))
 
 
 class PsbEventScheduleDialog(QDialog):
@@ -111,9 +198,12 @@ class PsbEventScheduleDialog(QDialog):
         btn_export.clicked.connect(self._on_export_json)
         btn_validate = QPushButton(self.tr("Validate"))
         btn_validate.clicked.connect(self._on_validate)
+        btn_cov = QPushButton(self.tr("IRQ Log Coverage..."))
+        btn_cov.clicked.connect(self._on_open_coverage)
         bottom.addWidget(btn_import)
         bottom.addWidget(btn_export)
         bottom.addWidget(btn_validate)
+        bottom.addWidget(btn_cov)
         bottom.addStretch()
 
         btn_close = QPushButton(self.tr("Close"))
@@ -370,6 +460,10 @@ class PsbEventScheduleDialog(QDialog):
             self.status_label.setText(
                 f"{len(res.items)} entries — all matched with current StaTable project."
             )
+
+    def _on_open_coverage(self) -> None:
+        dlg = PsbIrqLogCoverageDialog(self.state_machines, parent=self)
+        dlg.exec()
 
     def _on_validate(self) -> None:
         res = validate_schedule_against_project(

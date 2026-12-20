@@ -3062,5 +3062,36 @@ Please paste into ChatGPT or similar and ask.</source>
         <source>Export Error</source>
         <translation>导出错误</translation>
     </message>
+    <message>
+        <source>IRQ Log Coverage...</source>
+        <translation>IRQ 日志覆盖率...</translation>
+    </message>
+</context>
+<context>
+    <name>PsbIrqLogCoverageDialog</name>
+    <message>
+        <source>PowerSimBuilder IRQ Log Coverage</source>
+        <translation>PowerSimBuilder IRQ 日志覆盖率</translation>
+    </message>
+    <message>
+        <source>Paste lines from PowerSimBuilder LivePlotMonitorForm IRQ Log (or load a .txt/.log file) to check state-transition coverage:</source>
+        <translation>粘贴来自 PowerSimBuilder LivePlotMonitorForm IRQ 日志的行（或加载 .txt/.log 文件）以检查状态迁移覆盖率：</translation>
+    </message>
+    <message>
+        <source>Load Log File...</source>
+        <translation>加载日志文件...</translation>
+    </message>
+    <message>
+        <source>Analyze Coverage</source>
+        <translation>分析覆盖率</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>关闭</translation>
+    </message>
+    <message>
+        <source>Open PowerSimBuilder IRQ Log</source>
+        <translation>打开 PowerSimBuilder IRQ 日志</translation>
+    </message>
 </context>
 </TS>
