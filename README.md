@@ -49,6 +49,17 @@
 
 ---
 
+## PowerSimBuilder Ecosystem & Virtual-HIL Integration
+
+StaTable pairs directly with **[PowerSimBuilder (v1.20.0)](https://github.com/akashi-hideki/PowerSimBuilder/releases/tag/v1.20.0)** to provide a complete **State-Machine Design -> Virtual-HIL Simulation -> MISRA C:2012 Firmware** workflow:
+
+1. **Design State Machines & Variables in StaTable (`v3.7.0`)**: Author hierarchical layers, `Events`, `SystemVariables`, and `STABLE_USER_CODE` role functions in XML / C.
+2. **Closed-Loop Virtual-HIL Simulation in PowerSimBuilder (`v1.20.0`)**: Import the StaTable XML into PowerSimBuilder's MCU Subsystem (`ControllerBox` + `MCU ADC` / `MTU` / `ExtIRQ`), run **Event Schedule** & **Live Event Trigger** fault/signal injection (hardware signal sources, `[VAR]` globals, `[SW]` StaTable events), and inspect both `Outputs` and `Inputs` waveforms with real-time `IRQ Log` traces.
+3. **Custom MCU Packs & CI Portability**: Author and bundle custom MCU peripheral packs with `McuVendorPackStudio` (Windows EXE + Linux Python package).
+4. **Sync Verified Logic Back to Embedded C**: Open the simulation-verified `*_powersim.py` / `.psbrole.json` inside StaTable's **Role Function Workbench (`Ctrl+Shift+R`)** and port cleanly to MISRA C:2012-friendly C code.
+
+---
+
 ## What's New in v3.6.0 (Communication Monitor)
 
 **Released**: 2026-11-15
