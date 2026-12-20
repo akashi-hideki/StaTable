@@ -523,6 +523,13 @@ class MainWindow(QMainWindow):
             lambda: self.clean_generate_code())
         code_gen_menu.addAction(gen_clean_action)
 
+        code_gen_menu.addSeparator()
+        psb_sched_action = QAction(
+            self.tr("PowerSimBuilder Event Schedule..."), self)
+        psb_sched_action.triggered.connect(
+            self.open_psb_event_schedule_dialog)
+        code_gen_menu.addAction(psb_sched_action)
+
         # [v3.1] Language menu (English / Chinese) with auto-restart
         lang_menu = menubar.addMenu("Language / \u8bed\u8a00")
 
@@ -716,6 +723,21 @@ class MainWindow(QMainWindow):
             current_tab.update_mermaid()
             StaTableLogger.info(
                 "Event definitions updated")
+
+    def open_psb_event_schedule_dialog(self):
+        from .psb_event_schedule_dialog import PsbEventScheduleDialog
+        sms = []
+        for index in range(self.tab_widget.count()):
+            tab = self.tab_widget.widget(index)
+            if hasattr(tab, 'sm'):
+                sms.append(tab.sm)
+        if not sms:
+            QMessageBox.warning(
+                self, self.tr("Warning"),
+                self.tr("There is no state transition tab."))
+            return
+        dlg = PsbEventScheduleDialog(sms, self.global_defs, parent=self)
+        dlg.exec()
 
     def open_event_delivery_settings(self):
         StaTableLogger.debug(

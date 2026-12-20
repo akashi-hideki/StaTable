@@ -16,6 +16,7 @@ from statable.state_machine import StateMachine
 from statable.model import (Event, EventDeliveryType, EventSourceLayer,
                             EventKind, EventTrigger)
 from statable.global_defs import GlobalDefinitions
+from statable.psb_event_schedule import format_psb_irq_label
 from .common_widgets import TitleEditWidget, TypeComboBox
 from .logger import StaTableLogger
 
@@ -107,6 +108,14 @@ class EventEditDialog(QDialog):
                 self.delivery_combo.setCurrentIndex(idx)
         form.addRow("Delivery type", self.delivery_combo)
 
+        self.psb_delivery_hint = QLabel("")
+        self.psb_delivery_hint.setStyleSheet("color: #4b5563; font-size: 9pt;")
+        self.psb_delivery_hint.setWordWrap(True)
+        form.addRow("", self.psb_delivery_hint)
+        self.delivery_combo.currentIndexChanged.connect(self._update_psb_delivery_hint)
+        self.name_edit.textChanged.connect(self._update_psb_delivery_hint)
+        self._update_psb_delivery_hint()
+
         # Attached data
         self.data_check = QCheckBox(self.tr("Use attached data"))
         self.data_check.setChecked(bool(event.data_type if event else False))
@@ -153,6 +162,20 @@ class EventEditDialog(QDialog):
         layout.addWidget(buttons)
 
         StaTableLogger.debug("EventEditDialog initialized")
+
+    def _update_psb_delivery_hint(self):
+        if not hasattr(self, "psb_delivery_hint"):
+            return
+        dt = self.delivery_combo.currentData()
+        ev_name = self.name_edit.text().strip() or "<EVENT>"
+        if dt in (EventDeliveryType.DIRECT, EventDeliveryType.DOUBLE):
+            self.psb_delivery_hint.setText(
+                self.tr(f"PowerSimBuilder: exposes ISR input port 'irq_{ev_name}' (direct interrupt).")
+            )
+        else:
+            self.psb_delivery_hint.setText(
+                self.tr(f"PowerSimBuilder: software-queued event '[SW] <Layer>:{ev_name}' (no irq_ port).")
+            )
 
     def _on_data_check_toggled(self, checked: bool):
         self.data_type_combo.setEnabled(checked)
@@ -450,8 +473,11 @@ class EventDefinitionDialog(QDialog):
         layout.addLayout(search_layout)
 
         # Event list table (title column added / direct edit)
-        self.table = DoubleClickTable(0, 7)
-        self.table.setHorizontalHeaderLabels(["Title", "Event name", "ID", "Source", "Delivery type", "Attached data", "Description"])
+        self.table = DoubleClickTable(0, 9)
+        self.table.setHorizontalHeaderLabels([
+            "Title", "Event name", "ID", "Source", "Delivery type",
+            "ISR / PSB IRQ", "Trigger", "Attached data", "Description",
+        ])
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.table.setFont(QFont("Consolas", 10))
         self.table.cellDoubleClicked.connect(self.on_double_clicked)
@@ -464,8 +490,11 @@ class EventDefinitionDialog(QDialog):
         add_btn.clicked.connect(self.add_event)
         del_btn = QPushButton(self.tr("Delete"))
         del_btn.clicked.connect(self.delete_event)
+        delivery_btn = QPushButton(self.tr("Delivery & ISR Settings..."))
+        delivery_btn.clicked.connect(self._open_delivery_settings)
         btn_layout.addWidget(add_btn)
         btn_layout.addWidget(del_btn)
+        btn_layout.addWidget(delivery_btn)
         btn_layout.addStretch()
         layout.addLayout(btn_layout)
 
@@ -476,6 +505,20 @@ class EventDefinitionDialog(QDialog):
 
         self.refresh_table()
         StaTableLogger.debug("EventDefinitionDialog initialized")
+
+    def _is_isr_used(self, event_name: str) -> bool:
+        if not event_name or self.global_defs is None:
+            return False
+        for intr in getattr(self.global_defs, "interrupts", []) or []:
+            if event_name in (getattr(intr, "notified_events", []) or []):
+                return True
+        return False
+
+    def _open_delivery_settings(self):
+        from .event_delivery_settings_dialog import EventDeliverySettingsDialog
+        dlg = EventDeliverySettingsDialog(self.sm, self.global_defs, parent=self)
+        if dlg.exec() == QDialog.Accepted:
+            self.refresh_table()
 
     def refresh_table(self):
         query = self.search_edit.text().strip().lower() if hasattr(self, 'search_edit') else ""
@@ -497,10 +540,43 @@ class EventDefinitionDialog(QDialog):
             self.table.setItem(row, 1, QTableWidgetItem(name))
             self.table.setItem(row, 2, QTableWidgetItem(str(event.id) if event.id is not None else ""))
             self.table.setItem(row, 3, QTableWidgetItem(event.source_layer.value))
-            self.table.setItem(row, 4, QTableWidgetItem(event.delivery_type.value))
+
+            deliv_combo = QComboBox()
+            deliv_combo.addItem("DIRECT", EventDeliveryType.DIRECT)
+            deliv_combo.addItem("QUEUE", EventDeliveryType.QUEUE)
+            deliv_combo.addItem("DOUBLE", EventDeliveryType.DOUBLE)
+            idx = deliv_combo.findData(event.delivery_type)
+            if idx >= 0:
+                deliv_combo.setCurrentIndex(idx)
+            deliv_combo.currentIndexChanged.connect(
+                lambda _i, ev=event, r=row, cb=deliv_combo: self._on_inline_delivery_changed(ev, r, cb)
+            )
+            self.table.setCellWidget(row, 4, deliv_combo)
+
+            isr_used = self._is_isr_used(event.name)
+            self.table.setItem(
+                row, 5, QTableWidgetItem(format_psb_irq_label(event.delivery_type, event.name, isr_used))
+            )
+            trig_txt = ""
+            if getattr(event, "trigger_detail", None) is not None and hasattr(event.trigger_detail, "summary"):
+                trig_txt = event.trigger_detail.summary()
+            elif getattr(event, "trigger", ""):
+                trig_txt = event.trigger
+            self.table.setItem(row, 6, QTableWidgetItem(trig_txt))
+
             data_text = f"{event.data_type} {event.data_name}" if event.data_type else ""
-            self.table.setItem(row, 5, QTableWidgetItem(data_text))
-            self.table.setItem(row, 6, QTableWidgetItem(event.description))
+            self.table.setItem(row, 7, QTableWidgetItem(data_text))
+            self.table.setItem(row, 8, QTableWidgetItem(event.description))
+
+    def _on_inline_delivery_changed(self, event: Event, row: int, combo: QComboBox):
+        new_dt = combo.currentData()
+        if new_dt is None:
+            return
+        event.delivery_type = new_dt
+        isr_used = self._is_isr_used(event.name)
+        irq_item = self.table.item(row, 5)
+        if irq_item is not None:
+            irq_item.setText(format_psb_irq_label(event.delivery_type, event.name, isr_used))
 
     def on_item_changed(self, item):
         """Handler when the title column is edited directly"""
