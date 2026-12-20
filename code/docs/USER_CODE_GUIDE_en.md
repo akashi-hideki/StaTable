@@ -94,7 +94,7 @@ Click **`AI Fill Block...`** (for one block) or **`AI Prompt (Full)...`** (for t
 
 ![AI Prompt Assistant Free Plan](images/05_ai_prompt_freeplan.png)
 
-- Works with **ChatGPT / Gemini / Claude Web Free Plan** (no API key required) as well as `GEMINI_API_KEY` Free Tier.
+- Generates compact prompts offline for **any AI chat tool** (including domestic/local AI services such as Qwen or DeepSeek, as well as web-based free plans; no API key required), and also supports `GEMINI_API_KEY` Free Tier where available.
 - Paste the AI's full reply into **`2a. Raw AI Reply`**; StaTable strips prose/Markdown and validates the clean C code in **`2b. Extracted Valid Output`** before you click **Apply C Role Code**.
 
 ---

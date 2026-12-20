@@ -30,7 +30,7 @@
 - **Multi-Layer Architecture**: Organize firmware into priority-ordered layers (e.g., `DriverInput`, `DriverOutput`, `MwMicrowave`, `MwOven`, `MwGrill`, `MwSteam`, `Application`).
 - **Marker-Protected User Code**: Custom C implementations inside `/* [[STABLE_USER_CODE_START:...]] */ .. /* [[STABLE_USER_CODE_END:...]] */` are automatically preserved whenever you modify the state machine and regenerate C code.
 - **Block-First Role Function Workbench (`Ctrl+Shift+R`)**: Outline processing blocks, auto-collect local variable declarations at the top (`[Locals]`), view the full C function live, and verify build syntax with `gcc`/`clang` before closing.
-- **Free-Plan Hybrid AI Prompt Assistant (`Ctrl+Shift+A`)**: Works with ChatGPT / Gemini / Claude Web Free Plan (no API key required) as well as optional `GEMINI_API_KEY` Free Tier.
+- **Free-Plan Hybrid AI Prompt Assistant (`Ctrl+Shift+A`)**: Generates compact prompts offline for **any AI chat tool** (including domestic/local AI services such as Qwen or DeepSeek, as well as web-based free plans; no API key required), plus optional `GEMINI_API_KEY` Free Tier where available.
 
 ### Launching StaTable
 - **Portable Windows Package**: Extract `StaTable-CookingHeater-Package-v<ver>.zip` and double-click `StaTable\StaTable.exe`.
@@ -165,7 +165,7 @@ Click **`Open AI Prompt Assistant (Free Plan)...`** directly from the Validation
    - Choose a mode (`auto`, `diagnosis`, `role_c`, `design_review`, `custom`).
    - Prompt language automatically follows your StaTable UI language (`en` / `zh` / `ja`) and can be overridden in the toolbar.
    - **Automatic Context Compression**: Keeps prompts compact for free web chats and shows live character count, token estimate, and size badge (`Compact` / `Medium` / `Large`).
-   - Click **`Copy Prompt`**, **`Copy & Open Gemini Web`**, **`Copy & Open ChatGPT`**, or **`Copy & Open Claude`**.
+   - Click **`Copy Prompt`** and paste into any AI chat tool (such as Qwen, DeepSeek, or any web-based free plan; quick-open buttons **`Copy & Open Gemini Web`**, **`Copy & Open ChatGPT`**, and **`Copy & Open Claude`** are also provided where those services are accessible).
    - Optional **`Run Gemini API (if key set)`** runs directly when `GEMINI_API_KEY` is configured, and gracefully guides you to the Web Free Plan otherwise.
 2. **1-Line Goal Summary + Multi-Line Goal Editor**:
    - The Goal bar stays compact on 1 line; **double-click** it or click **`Edit...`** to open the large multi-line Goal editor (**`Ctrl+Enter`** to save).

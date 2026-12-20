@@ -95,7 +95,7 @@ int RoleFunc_<Layer>_<PascalName>(
 
 ![AI 提示词助手](images/05_ai_prompt_freeplan.png)
 
-- 无需 API Key 即可配合 **ChatGPT / Gemini / Claude 免费网页版** 使用（也支持 `GEMINI_API_KEY` 免费额度直连）。
+- 无需 API Key，离线生成紧凑提示词，可复制到**任意 AI 对话工具**（包括 Qwen、DeepSeek 等国内可用的 AI 服务及各类免费网页版 AI）中使用（在支持的环境中也支持 `GEMINI_API_KEY` 免费额度直连）。
 - 将 AI 完整回复粘贴到 **`2a. Raw AI Reply`**，右侧 **`2b. Extracted Valid Output`** 仅提取并校验干净 C 代码，确认后点击 **`Apply C Role Code`** 安全应用。
 
 ---

@@ -1,808 +1,115 @@
-# StaTable ユーザーコード作成ガイド
+# StaTable ユーザーコード作成ガイド（GUI 図解版）
 
-
-
-本ガイドは、StaTable が生成する C コードに対して
-
-**ユーザーが独自のロジック・インクルード・ヘルパー関数を追加する方法**を
-
-体系的にまとめたものです。
-
-
-
-- 対象バージョン: **StaTable v3.3.0 以降**
-
-- 想定読者: 組込みエンジニア（C99 / MISRA C:2012 の基礎知識がある方）
-
-- 関連ドキュメント:
-
-&#x20; - TUTORIAL_ja.md — チュートリアル全般
-
-&#x20; - SPEC_SDK_API_ja.md — SDK / 公開 API
-
-&#x20; - SPEC_AUDIT_ja.md — マーカー契約の詳細
-
-&#x20; - SPEC_CODEGEN_v3.md — コード生成の内部仕様
-
-&#x20; - OSAL_PORTING_GUIDE_ja.md — RTOS 移植
-
-
+- **対象バージョン**: StaTable v3.7.0
+- **想定読者**: ロール関数やカスタム処理の C 実装を行う組込みエンジニア
+- **言語**: [English](USER_CODE_GUIDE_en.md) | [日本語](USER_CODE_GUIDE_ja.md) | [简体中文](USER_CODE_GUIDE_zh.md)
 
 ---
 
+## 1. ユーザーコード保護の仕組み
 
+状態遷移表を変更して C コードを再生成しても、以下の **マーカー領域** に書いた実装は自動で保護（マージ）されます：
 
-## 1. ユーザーコード保護の全体像
-
-
-
-### 1.1 なぜマーカーが必要か
-
-
-
-StaTable は State Machine 設計から C コードを自動生成します。
-
-設計変更のたびにコードを再生成すると、ユーザーが手で書いた実装が消えてしまう
-
-という問題が発生します。
-
-
-
-これを防ぐため、StaTable は生成コード内にマーカーを埋め込みます。
-
-
-
-&#x20;   /* [[STABLE_USER_CODE_START:Driver_ReadCoinSensor]] */
-
-&#x20;   /* ユーザーがここに実装を書く */
-
-&#x20;   /* [[STABLE_USER_CODE_END:Driver_ReadCoinSensor]] */
-
-
-
-再生成時、StaTable は:
-
-
-
-1\. 既存ファイルから マーカー間の内容を抽出
-
-2\. 新しい生成コードの 対応するマーカー間に再挿入
-
-
-
-これにより、設計変更 → 再生成 → ユーザーコード保持 が自動化されます。
-
-
-
-### 1.2 3 種のマーカー
-
-
-
-| マーカー種別 | 用途 | 配置 |
-
+| マーカー | 配置場所 | 書く内容 |
 |---|---|---|
+| `/* [[STABLE_USER_CODE_START:<Layer>_<Func>]] */ .. END` | 各ロール関数内 | ロール関数の処理本体（**ロール関数ワークベンチ**から快適に編集） |
+| `/* [[STABLE_USER_CODE_START]] */ .. END` | 生成 `.c` ファイル先頭 | 追加の `#include` やファイル内 `#define` |
+| `/* [[STABLE_USER_CODE_TAIL_START]] */ .. END` | 生成 `.c` ファイル末尾 | `static` ヘルパー関数や参照テーブル |
 
-| 関数レベル | ロール関数 / ISR の実装 | 各関数の内部 |
-
-| ファイルレベル | #include 追加、ファイル全体で使う宣言 | include セクション直後 |
-
-| ファイル末尾 | ヘルパー関数、静的データ | ファイル末尾 |
-
-
-
----
-
-
-
-## 2. マーカー一覧
-
-
-
-| # | マーカー | 用途 |
-
-|---|---|---|
-
-| 1 | STABLE_USER_CODE_START / END | ファイルレベル |
-
-| 2 | STABLE_USER_CODE_START:<name> / END:<name> | 関数レベル |
-
-| 3 | STABLE_USER_CODE_TAIL_START / END | ファイル末尾 |
-
-
-
-name の形式:
-
-
-
-- ロール関数: Layer_FunctionName （例: Driver_ReadCoinSensor）
-
-- ISR: InterruptName （例: TIMER0）
-
-- 状態アクション: Layer_Kind_State_custom （例: Driver_Do_Waiting_custom）
-
-
+生成されるロール関数のシグネチャは全関数共通で固定です：
+```c
+int RoleFunc_<Layer>_<PascalName>(
+    const TransitionContext_<Layer>_t *transition,
+    SystemContext_t *ctx
+)
+```
+ユーザーコード領域の直前で以下が自動宣言済みです：
+- `from_state`, `event`, `transition_id`（ISR 呼び出し対応の NULL ガード済み）
+- グローバル定義変数のローカルポインタ `T *const <var> = &ctx->data.<var>;`（スカラーは `*<var>`、配列は `<var>[i]` で参照・代入）
+- `int ret = 0;`（正常／真＝`0`、異常／偽＝`0` 以外（例：`-1`））
 
 ---
 
-
-
-## 3. 関数レベル: ロール関数の実装
-
-
-
-### 3.1 生成される雛形
-
-
-
-StaTable は各ロール関数を次の形で生成します。
-
-
-
-&#x20;   int RoleFunc_Driver_ReadCoinSensor(
-
-&#x20;       const TransitionContext_Driver_t *transition,
-
-&#x20;       SystemContext_t *ctx)
-
-&#x20;   {
-
-&#x20;       STATE_Driver_t from_state = STATE_Driver_MAX;
-
-&#x20;       EVENT_Driver_t event = EVENT_Driver_NONE;
-
-&#x20;       if (transition != NULL) {
-
-&#x20;           from_state = transition->from_state;
-
-&#x20;           event = transition->event;
-
-&#x20;       }
-
-
-
-&#x20;       const uint16_t transition_id = Transition_GetId(
-
-&#x20;           transition, call_sites_ReadCoinSensor, ...);
-
-
-
-&#x20;       uint32_t *const balance = \&ctx->data.balance;
-
-&#x20;       uint32_t *const price = \&ctx->data.price;
-
-&#x20;       /* ... 他の変数 ... */
-
-
-
-&#x20;       int ret = 0;
-
-
-
-&#x20;       /* [[STABLE_USER_CODE_START:Driver_ReadCoinSensor]] */
-
-&#x20;       (void)from_state;
-
-&#x20;       (void)event;
-
-&#x20;       (void)transition_id;
-
-&#x20;       (void)balance;
-
-&#x20;       /* ... 未使用変数の抑制 ... */
-
-
-
-&#x20;       /* Write user implementation code here */
-
-&#x20;       /* [[STABLE_USER_CODE_END:Driver_ReadCoinSensor]] */
-
-
-
-&#x20;       return ret;
-
-&#x20;   }
-
-
-
-### 3.2 ローカル変数の宣言（C99）
-
-
-
-C99 準拠なので、ブロック内の任意の位置で変数宣言が可能です。
-
-
-
-推奨: ネストブロックを使う
-
-
-
-&#x20;   /* [[STABLE_USER_CODE_START:Driver_ReadCoinSensor]] */
-
-&#x20;   (void)from_state;
-
-&#x20;   (void)event;
-
-&#x20;   /* 使わない変数の (void) は残す */
-
-&#x20;   (void)stock;
-
-&#x20;   (void)item_id;
-
-&#x20;   (void)error_code;
-
-&#x20;   (void)g_system_tick;
-
-
-
-&#x20;   /* ネストブロックで変数宣言 */
-
-&#x20;   {
-
-&#x20;       uint32_t coin_in = 100;
-
-&#x20;       *coin_value = coin_in;
-
-&#x20;       *balance += coin_in;
-
-&#x20;       if (*balance >= *price) {
-
-&#x20;           ret = 1;
-
-&#x20;       }
-
-&#x20;   }
-
-&#x20;   /* [[STABLE_USER_CODE_END:Driver_ReadCoinSensor]] */
-
-
-
-利点: C89 でも合法、変数スコープが狭く可読性向上、再生成の影響を受けない。
-
-
-
-代替: C99 の途中宣言
-
-
-
-&#x20;   (void)g_system_tick;
-
-
-
-&#x20;   uint32_t coin_in = 100;   /* C99 で合法 */
-
-
-
-プロジェクトが C89 準拠を要求する場合はネストブロック必須。
-
-
-
-### 3.3 (void) 抑制行の扱い
-
-
-
-生成コードには未使用変数の警告を抑制する行が含まれます。
-
-
-
-&#x20;   (void)from_state;   /* suppress unused warning */
-
-
-
-使い始めた変数の (void) 行は削除してください。残しても無害ですが、
-
-可読性のため削除推奨です。
-
-
-
-| 操作 | 結果 |
-
-|---|---|
-
-| (void)balance; を残したまま *balance を使う | 動作するが冗長 |
-
-| (void)balance; を削除して *balance を使う | 推奨 |
-
-| 未使用のまま (void) を削除 | -Wunused-variable 警告 |
-
-
-
-### 3.4 実例: 硬貨センサー読み取り
-
-
-
-&#x20;   /* [[STABLE_USER_CODE_START:Driver_ReadCoinSensor]] */
-
-&#x20;   (void)from_state;
-
-&#x20;   (void)event;
-
-&#x20;   (void)transition_id;
-
-&#x20;   (void)stock;
-
-&#x20;   (void)item_id;
-
-&#x20;   (void)error_code;
-
-&#x20;   (void)g_system_tick;
-
-
-
-&#x20;   {
-
-&#x20;       /* ハードウェアレジスタ（ユーザー定義）から硬貨種別を取得 */
-
-&#x20;       uint32_t coin_in = Hw_CoinAcceptor_ReadValue();
-
-&#x20;       if (coin_in > 0) {
-
-&#x20;           *coin_value = coin_in;
-
-&#x20;           *balance += coin_in;
-
-&#x20;           ret = 1;   /* 遷移を許可 */
-
-&#x20;       }
-
-&#x20;   }
-
-&#x20;   /* [[STABLE_USER_CODE_END:Driver_ReadCoinSensor]] */
-
-
+## 2. ロール関数ワークベンチ（`Ctrl+Shift+R`）での編集方法
+
+ツールバーの **Role functions（`Ctrl+Shift+R`）** を開くと、外部エディタでマーカーを探すことなく関数全体を見ながら実装できます。
+
+![ロール関数ワークベンチ](images/02_role_workbench.png)
+
+### 推奨ワークフロー（ブロック思考）
+1. **左ペインで関数を選ぶ**:
+   - キーワード検索・層フィルタ・`Stubs only` で未実装関数を絞り込めます。
+   - **Float List** で関数一覧をフローティング化すると、Full C Function 画面を横いっぱいに広く使えます（**Dock List** で元に戻せます）。
+2. **処理ブロックを組み立てる（`1. Block Outline`）**:
+   - 単純な処理は 1 ブロック `Main` のまま書けます（余計なブロックコメントは出力されません）。
+   - 複雑な処理は **`+ Add Block`** や **`Preset...`**（`Guard -> Logic -> Output`, `Read -> Process -> Write`）で段階分けします。
+   - リスト上のブロックを **ダブルクリック / `F2`** でそのままリネームできます。
+3. **選択ブロックのコードを書く（左下エディタ）**:
+   - エディタ内で **右クリック**（または **`Insert Symbol...`**）すると、`*var`・`EVENT_<Layer>_...`・リテラル・`from_state`/`event`/`ret = 0;` をカーソル位置へ挿入できます。
+   - 入力に合わせて右側の **大型ライブ Full C Function プレビュー** が即座に更新され、編集中のブロックが水色ハイライトされます。
 
 ---
 
+## 3. 追加ローカル変数の自動集約（`0. [Locals]`）
 
+**C89 / MISRA C:2012** に沿ってローカル変数宣言を関数先頭にきれいにまとめるため、ブロック内のコードは自動解析されます：
 
-## 4. ファイルレベル: include の追加（v3.3.0 新機能）
-
-
-
-### 4.1 背景
-
-
-
-関数レベルマーカー内で #include を書くと、その関数内でのみ有効です。
-
-ファイル内の全関数から使える include を追加したい場合は、
-
-ファイルレベルマーカーを使用します。
-
-
-
-### 4.2 生成される雛形（v3.3.0 以降）
-
-
-
-.c ファイルの include セクション直後に、空のファイルレベルマーカーが出力されます。
-
-
-
-&#x20;   /*==============================================================
-
-&#x20;    *  Include files
-
-&#x20;    *==============================================================*/
-
-
-
-&#x20;   #include "statable_role_functions_Driver.h"
-
-&#x20;   #include "Middleware/statable_role_functions_Middleware.h"
-
-&#x20;   #include "Application/statable_role_functions_Application.h"
-
-
-
-&#x20;   /* [[STABLE_USER_CODE_START]] */
-
-&#x20;   /* [[STABLE_USER_CODE_END]] */
-
-
-
-&#x20;   /*==============================================================
-
-&#x20;    *  Role function implementations
-
-&#x20;    *==============================================================*/
-
-
-
-### 4.3 手書きでの include 追加
-
-
-
-&#x20;   /* [[STABLE_USER_CODE_START]] */
-
-&#x20;   #include "my_hardware.h"
-
-&#x20;   #include "custom_types.h"
-
-&#x20;   /* [[STABLE_USER_CODE_END]] */
-
-
-
-これで my_hardware.h の内容が、同ファイル内のすべての RoleFunc から参照可能になります。
-
-
-
-### 4.4 再生成時の保持
-
-
-
-ファイルレベルマーカー内の内容は、再生成時に自動保護されます。
-
-
-
-&#x20;   初回生成 → 空のマーカー
-
-&#x20;     ↓
-
-&#x20;   ユーザーが #include 追加
-
-&#x20;     ↓
-
-&#x20;   設計変更 → 再生成
-
-&#x20;     ↓
-
-&#x20;   マーカー内の #include が保持される ✅
-
-
-
-### 4.5 検証方法
-
-
-
-StaTable には、この動作を機械検証する公式テストがあります。
-
-
-
-&#x20;   cd code
-
-&#x20;   python tools\\test_user_code_roundtrip.py
-
-
-
-このコマンドは:
-
-
-
-1\. XML から C コードを生成
-
-2\. ファイルレベルマーカーに #include "user_roundtrip_test.h" を注入
-
-3\. 再生成（マージ）を実行
-
-4\. include が保持されているか確認
-
-5\. gcc コンパイル + ARM リンク
-
-
-
-を自動実行します。Exit code 0 で全て PASS。
-
-
+- ブロック内に書いたインライン宣言（例：`int32_t err = *oven_target_temp - *oven_current_temp;`）は自動で先頭 **`0. [Locals]`** へ `int32_t err = 0;` として集約され、ブロック内には代入 `err = ...;` だけが残ります。
+- 未宣言ローカル変数への代入（例：`duty_cmd = 50;`）も **ボタン不要で自動検出** し、`0. [Locals]` に `int32_t duty_cmd = 0;` を追加します。
+- `static` 変数や定数 `const` は初期化ごと `0. [Locals]` に配置されます。
+- **`0. [Locals]`** 行をクリックすれば、いつでも型や初期値を直接編集できます（例：`int32_t duty_cmd = 0;` → `uint8_t duty_cmd = 0U;`）。
 
 ---
 
+## 4. 閉じる前の C ビルド文法チェック（`gcc` / `clang`）
 
+**`Validate C`**・**`Save C Body`**、およびダイアログを閉じる際（**`Check & Close`** / `×` / `Esc`）に C ビルド文法チェックが自動実行されます。
 
-## 5. ファイル末尾: ヘルパー関数
+![C ビルド文法エラー表示](images/03_role_syntax_error.png)
 
-
-
-### 5.1 TAIL マーカー
-
-
-
-生成ファイルの末尾に、ユーザー専用の領域があります。
-
-
-
-&#x20;   /* [[STABLE_USER_CODE_TAIL_START]] */
-
-&#x20;   /* Write user-added code here (helper functions, etc.) */
-
-&#x20;   /* [[STABLE_USER_CODE_TAIL_END]] */
-
-
-
-### 5.2 用途
-
-
-
-- static ヘルパー関数
-
-- ファイルスコープの定数テーブル
-
-- マクロ定義
-
-
-
-&#x20;   /* [[STABLE_USER_CODE_TAIL_START]] */
-
-
-
-&#x20;   /* 内部用: 硬貨種別を判定 */
-
-&#x20;   static uint8_t classify_coin(uint32_t value)
-
-&#x20;   {
-
-&#x20;       if (value == 10)  return 1;
-
-&#x20;       if (value == 50)  return 2;
-
-&#x20;       if (value == 100) return 3;
-
-&#x20;       return 0;
-
-&#x20;   }
-
-
-
-&#x20;   /* [[STABLE_USER_CODE_TAIL_END]] */
-
-
-
-### 5.3 注意点
-
-
-
-- TAIL はファイル末尾にあるため、その前の関数からは参照できません
-
-&#x20; （宣言を先に書けば可能だが、複雑になる）
-
-- ロール関数から使いたいヘルパーは、プロトタイプ宣言をファイルレベルマーカーに、
-
-&#x20; 本体を TAIL に置くのが定石
-
-
-
-&#x20;   /* [[STABLE_USER_CODE_START]] */
-
-&#x20;   #include "my_hardware.h"
-
-&#x20;   /* プロトタイプ宣言 */
-
-&#x20;   static uint8_t classify_coin(uint32_t value);
-
-&#x20;   /* [[STABLE_USER_CODE_END]] */
-
-
-
-&#x20;   /* ... ロール関数群 ... */
-
-
-
-&#x20;   /* [[STABLE_USER_CODE_TAIL_START]] */
-
-&#x20;   static uint8_t classify_coin(uint32_t value) { /* ... */ }
-
-&#x20;   /* [[STABLE_USER_CODE_TAIL_END]] */
-
-
+- 環境に `gcc` / `clang` があれば、プロジェクトの全 `SystemVariables`・`States`・`Events`・`Literals` を含めた翻訳単位で `-std=c99 -fsyntax-only -Wall` による実コンパイル文法チェックを行います（未導入環境でも静的チェックが動作）。
+- セミコロン漏れやコロン `:` のタイプミスがあると：
+  1. Full Function 上部に **赤いエラーバナー**（ブロック名・行・列・該当コード・`^` ポインタ）を表示。
+  2. ブロック一覧に赤字 **`[ERR]`** を表示。
+  3. 該当ブロックへ **自動ジャンプ** し、ブロックエディタと Full Function プレビューの **両方** でエラー行を赤ハイライトします。
+- 閉じる際にエラーがある場合は **`Stay & Fix`** が既定となり、修正漏れを防ぎます。文法 OK で未保存の変更がある場合は **`Save & Close`** を案内します。
 
 ---
 
+## 5. PowerSimBuilder の Python ロジックを C へ反映する
 
+**PowerSimBuilder** でシミュレーション検証したロジックを取り込むには、2 つ目の **Python Reference (PowerSimBuilder)** タブを使います：
 
-## 6. コンパイル・リンク検証
+![PowerSimBuilder Python 参照](images/04_role_python_ref.png)
 
-
-
-### 6.1 構文検証
-
-
-
-&#x20;   cd code
-
-&#x20;   python tools\\verify_c_syntax.py --root output --compiler gcc --std c99 --strict
-
-
-
-### 6.2 ARM リンク検証
-
-
-
-&#x20;   python tools\\verify_arm_link.py --root output
-
-
-
-Cortex-M 用リンカスクリプトで実リンクまで検証。未解決シンボルを検出。
-
-
-
-### 6.3 統合テスト
-
-
-
-&#x20;   python tools\\test_user_code_roundtrip.py
-
-
-
-以下を一括実行:
-
-
-
-1\. 生成
-
-2\. ユーザーコード注入
-
-3\. 再生成（マージ）
-
-4\. 保持確認
-
-5\. gcc コンパイル
-
-6\. ARM リンク
-
-
+1. **`Link PowerSimBuilder...`** から `*_powersim.py` または `.psbrole.json` を指定します（パスは自動記憶されます）。
+2. 参照専用の Python コードを確認し、以下のどちらかで C ワークベンチへ取り込みます：
+   - **`Draft C from Python (Offline)`** — `self.globals["var"]` → `*var`、`return` → `ret = ...;` をオフライン自動変換し、ローカル変数も `[Locals]` へ集約。
+   - **`Port Python -> C with AI...`** — MISRA C:2012 準拠の C コードへ移植するための無料 AI プロンプトを自動生成。
 
 ---
 
+## 6. AI 支援による C コード作成（無料プラン対応）
 
+ブロック単位なら **`AI Fill Block...`**、関数全体なら **`AI Prompt (Full)...`** を押すと無料プラン対応の AI プロンプト支援が開きます：
 
-## 7. トラブルシューティング
+![AI プロンプト支援](images/05_ai_prompt_freeplan.png)
 
-
-
-### Q1. ユーザーコードが再生成で消えた
-
-
-
-チェック:
-
-
-
-1\. マーカーのスペルミス（STABLE_USER_CODE_START 等）
-
-2\. マーカーの入れ子（START 内に START を書いていないか）
-
-3\. code_merger.py のログで Replaced file user code が出ているか
-
-
-
-### Q2. ローカル変数宣言で警告が出る
-
-
-
-症状: -Wdeclaration-after-statement 警告
-
-
-
-原因: C89 モードでビルドしている
-
-
-
-対処: ネストブロック { ... } で囲む、または -std=c99 以上を指定
-
-
-
-### Q3. ファイルレベルマーカーに追加した include が見つからない
-
-
-
-症状: fatal error: my_hardware.h: No such file or directory
-
-
-
-原因: インクルードパスが通っていない
-
-
-
-対処: -I オプション追加、または CMakeLists / Makefile でパス指定
-
-
-
-### Q4. 関数レベルマーカーが複数ある
-
-
-
-症状: 同じ name のマーカーが複数箇所に
-
-
-
-対処: name は一意である必要あり。同じロール関数が複数セルから
-
-呼ばれる場合、生成側で 1 つに統合される（はず）。
-
-
-
-### Q5. TAIL マーカー内の関数がロール関数から見えない
-
-
-
-原因: C の宣言順序（TAIL はファイル末尾）
-
-
-
-対処: プロトタイプ宣言をファイルレベルマーカーに置く（5.3 参照）
-
-
+- API キー不要でオフライン生成したプロンプトを**任意の AI チャットツール**（Qwen・DeepSeek 等の国内利用可能な AI サービスや各種無料 Web AI を含む）で利用可能（対応環境では `GEMINI_API_KEY` 無料枠での直接実行も可）。
+- AI の返答全文を **`2a. Raw AI Reply`** に貼り付けると、説明文を除いた構文検証済みの C コードだけが **`2b. Extracted Valid Output`** に抽出され、確認して **`Apply C Role Code`** で安全に適用できます。
 
 ---
 
+## 7. 設計変更後の安全な再生成
 
+ステートマシンを変更して **Code generation** からコードを再生成する際：
 
-## 8. FAQ
+![コード生成ダイアログ](images/09_code_generation.png)
 
+- **Merge: Enabled** になっていることを確認して **Save** を押します。
+- 各ロール関数内のユーザーコード（`[Locals]`＋ブロック構成）、ファイル先頭の `#include`、末尾の `TAIL` ヘルパー関数はすべて自動マージで保護されます。
 
-
-### Q. ユーザーコードに MISRA 違反があっても生成側で検出されますか？
-
-
-
-A. StaTable の MISRA チェックは生成コードを対象としています。
-
-ユーザーコードも同じファイル内なので、cppcheck の走査範囲に含まれますが、
-
-MISRA 適合はユーザー責任です。
-
-
-
-### Q. マーカー自体を削除してしまったら？
-
-
-
-A. 次回生成時にマーカーが復活し、内容は失われます。
-
-マーカーは削除せず、内部のコードのみ編集してください。
-
-
-
-### Q. 手動でファイル全体を書き換えたい
-
-
-
-A. 非推奨です。次回生成で大部分が上書きされます。
-
-どうしても必要な場合は、生成先ディレクトリを Git 管理外に置き、
-
-手動マージしてください。
-
-
-
-### Q. マーカー間で別のマーカーを使いたい（ネスト）
-
-
-
-A. 未サポートです。フラットな構造を保ってください。
-
-
-
-### Q. (void) 行を全部削除してもいい？
-
-
-
-A. 未使用変数に対する警告が出ます。使う変数の (void) のみ削除してください。
-
-
-
----
-
-
-
-## 変更履歴
-
-
-
-| バージョン | 日付 | 内容 |
-
-|---|---|---|
-
-| v3.3.0 | 2026-10-04 | ファイルレベルマーカーの説明を追加 |
-
-| v1.0 | 2026-10-04 | 初版作成 |
-
-
-
----
-
-
-
-*このガイドは StaTable v3.3.0 のリリースに合わせて作成されました。*
-
-
-
+### MISRA C:2012 実装のクイックチェック
+- 固定幅整数型（`uint8_t`, `uint16_t`, `int32_t`）と符号なしサフィックス（`0U`, `250U`）を使用する。
+- ロール関数内では動的メモリ確保（`malloc`/`free`）や上限のないループを避ける。
+- 正常終了時は `ret = 0;`、異常やガード条件不成立時は `0` 以外（例：`ret = -1;`）を設定する。

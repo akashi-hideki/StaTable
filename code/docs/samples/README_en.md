@@ -49,7 +49,7 @@ StaTable-CookingHeater-Package-v3.7.0/
    - Open **Role functions** to edit `output\` C code using the Block-First outline, automatic top `[Locals]` declarations, live Full C Function Preview, and built-in C syntax verification (`gcc` / `clang` or static fallback) before closing.
    - Link `samples\controller_box.py` on Tab 2 to inspect PowerSimBuilder Python reference logic.
 5. **AI Prompt Assistant (`Ctrl+Shift+A`)**:
-   - Generate compact prompts for **ChatGPT / Gemini / Claude Free Plan** (no API key required) or run `GEMINI_API_KEY` Free Tier directly, with 2-pane (`2a` Raw Reply → `2b` Verified Output) extraction.
+   - Generate compact prompts offline for **any AI chat tool** (including domestic/local AI services such as Qwen or DeepSeek, as well as web-based free plans; no API key required) or run `GEMINI_API_KEY` Free Tier directly where available, with 2-pane (`2a` Raw Reply → `2b` Verified Output) extraction.
 6. **Generate & Regenerate Safely**:
    - Click **Code generation** with **Merge: Enabled** to regenerate C code while preserving all user code inside `/* [[STABLE_USER_CODE_START:...]] */ .. /* [[STABLE_USER_CODE_END:...]] */`.
    - Enable **Generate comm_monitor code (ASCII GET protocol)** to monitor live MCU variables over UART and log `.psblog` traces for PowerSimBuilder.

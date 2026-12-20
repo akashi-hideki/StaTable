@@ -84,7 +84,7 @@ Need help fixing warnings or drafting logic? Click **`Open AI Prompt Assistant (
 
 ![AI Prompt Assistant Free Plan](../images/05_ai_prompt_freeplan.png)
 
-1. **No API key required**: StaTable compresses the relevant context automatically (`Compact` / `Medium` / `Large` token indicator) for **ChatGPT / Gemini / Claude Web Free Plan** (or runs `GEMINI_API_KEY` Free Tier directly if set).
+1. **No API key required**: StaTable compresses the relevant context offline (`Compact` / `Medium` / `Large` token indicator) for **any AI chat tool** (including domestic/local AI services such as Qwen or DeepSeek, as well as web-based free plans), or runs `GEMINI_API_KEY` Free Tier directly if set where available.
 2. **Goal input**: Keep a short 1-line summary in **Goal**, or double-click it / click **`Edit...`** to open the multi-line Goal editor (**`Ctrl+Enter`** to save):
 
 ![Multi-Line Goal Editor](../images/06_ai_goal_editor.png)

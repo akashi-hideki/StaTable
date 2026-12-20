@@ -30,7 +30,7 @@
 - **多层状态机架构**：按优先级组织多个层（例如复合烹饪器具的 7 层架构：`DriverInput`、`DriverOutput`、`MwMicrowave`、`MwOven`、`MwGrill`、`MwSteam`、`Application`）。
 - **基于标记的用户代码保护**：写入 `/* [[STABLE_USER_CODE_START:...]] */ .. /* [[STABLE_USER_CODE_END:...]] */` 内的自定义 C 代码在修改设计并重新生成代码时会自动保留。
 - **分块式 Role 函数工作台（`Ctrl+Shift+R`）**：先规划处理块、在列表上直接修改块名、自动将追加局部变量收集至顶部 `[Locals]`、实时预览完整 C 函数，并在关闭前通过 `gcc`/`clang` 执行可编译性语法检查。
-- **混合式免费版 AI 提示词助手（`Ctrl+Shift+A`）**：无需 API Key 即可配合 ChatGPT / Gemini / Claude 免费网页版使用，同时支持 `GEMINI_API_KEY` 免费额度直连。
+- **混合式免费版 AI 提示词助手（`Ctrl+Shift+A`）**：无需 API Key，离线生成紧凑提示词，可复制到**任意 AI 对话工具**中使用（包括 Qwen、DeepSeek 等国内可用的 AI 服务及各类免费网页版 AI）；在支持的环境中也可选用 `GEMINI_API_KEY` 免费额度直连。
 
 ### 启动方式
 - **Windows 绿色便携包**：解压 `StaTable-CookingHeater-Package-v<ver>.zip`，双击 `StaTable\StaTable.exe`。
@@ -165,7 +165,7 @@ StaTable 可与 **PowerSimBuilder** 协同工作，将仿真验证通过的 Pyth
    - 支持 `auto`、`diagnosis`、`role_c`、`design_review`、`custom` 多种模式。
    - 提示词与预设语言自动随 StaTable 界面语言（`en` / `zh` / `ja`）联动，也可手动切换。
    - **上下文自动压缩**：仅提取目标函数与相关变量/迁移上下文，实时显示字符数、估算 Token 数及体积标记（`Compact` / `Medium` / `Large`）。
-   - 点击 **`Copy Prompt`**、**`Copy & Open Gemini Web`**、**`Copy & Open ChatGPT`** 或 **`Copy & Open Claude`** 即可粘贴使用；如已配置 `GEMINI_API_KEY`，也可直接点击 **`Run Gemini API (if key set)`**。
+   - 点击 **`Copy Prompt`** 即可复制并粘贴到任意 AI 对话工具（如 Qwen、DeepSeek 等国内可用 AI 服务或各类免费网页版 AI）；在可访问相应服务的地区也可使用 **`Copy & Open Gemini Web`**、**`Copy & Open ChatGPT`** 或 **`Copy & Open Claude`**，或在已配置 `GEMINI_API_KEY` 的环境中点击 **`Run Gemini API (if key set)`**。
 2. **单行 Goal 摘要 + 多行目标编辑对话框**：
    - 平时以紧凑单行显示目标摘要；**双击**输入框或点击 **`Edit...`** 可打开大尺寸多行编辑器（按 **`Ctrl+Enter`** 保存）。
 

@@ -84,7 +84,7 @@
 
 ![AI 提示词助手](../images/05_ai_prompt_freeplan.png)
 
-1. **无需 API Key**：自动压缩上下文（实时显示 `Compact` / `Medium` / `Large` 与估算 Token），适配 **ChatGPT / Gemini / Claude 免费网页版**（若配置了 `GEMINI_API_KEY` 也可直接调用）。
+1. **无需 API Key**：离线自动压缩上下文（实时显示 `Compact` / `Medium` / `Large` 与估算 Token），生成紧凑提示词，可复制到**任意 AI 对话工具**（包括 Qwen、DeepSeek 等国内可用的 AI 服务及各类免费网页版 AI）中使用（在支持的环境中若配置 `GEMINI_API_KEY` 也可直接调用）。
 2. **Goal 目标输入**：默认以单行摘要显示；**双击** 或点击 **`Edit...`** 可打开大尺寸多行编辑器（**`Ctrl+Enter`** 保存）：
 
 ![多行 Goal 编辑器](../images/06_ai_goal_editor.png)
