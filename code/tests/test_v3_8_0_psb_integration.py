@@ -130,6 +130,12 @@ def test_gui_event_definition_and_psb_schedule_dialogs(tmp_path: Path):
     edit_dlg.close()
 
     sched_dlg = PsbEventScheduleDialog(sms, gdefs, t_end=300.0)
+    from PySide6.QtWidgets import QDoubleSpinBox
+    assert isinstance(sched_dlg.table.cellWidget(0, 2), QDoubleSpinBox)
+    assert isinstance(sched_dlg.table.cellWidget(0, 4), QComboBox)
+    assert isinstance(sched_dlg.table.cellWidget(0, 5), QComboBox)
+    assert isinstance(sched_dlg.table.cellWidget(0, 6), QComboBox)
+    assert sched_dlg.table.cellWidget(0, 5).count() == 2  # DOOR_OPEN, DOOR_CLOSE
     out_json = tmp_path / "gui_sched.json"
     sched_dlg.save_to_file(str(out_json))
     assert out_json.is_file()

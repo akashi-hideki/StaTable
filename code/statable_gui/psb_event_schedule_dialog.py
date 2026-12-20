@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
     QComboBox,
+    QCompleter,
     QDialog,
     QDoubleSpinBox,
     QFileDialog,
@@ -158,6 +159,55 @@ class PsbEventScheduleDialog(QDialog):
             self._append_row(item)
         self._update_status()
 
+    def _make_prefix_combo(self, candidates: Sequence[str], current_text: str) -> QComboBox:
+        cmb = QComboBox()
+        cmb.setEditable(True)
+        cmb.setInsertPolicy(QComboBox.NoInsert)
+        for c in candidates:
+            cmb.addItem(c)
+        completer = QCompleter(list(candidates), cmb)
+        completer.setCaseSensitivity(Qt.CaseInsensitive)
+        completer.setFilterMode(Qt.MatchStartsWith)
+        cmb.setCompleter(completer)
+        cmb.setCurrentText(current_text)
+        return cmb
+
+    def _events_for_layer(self, layer_name: str) -> List[str]:
+        if layer_name:
+            for sm in self.state_machines:
+                ln = (getattr(sm, "layer_name", "") or getattr(sm, "name", "") or "").strip()
+                if ln == layer_name:
+                    return [n for n in sm.events.keys() if n]
+        return self._event_candidates()
+
+    def _refresh_target_combo(self, cmb_kind: QComboBox, cmb_layer: QComboBox, cmb_target: QComboBox) -> None:
+        kind = cmb_kind.currentText().strip().lower()
+        cur = cmb_target.currentText().strip()
+        if kind == "global":
+            cands = self._var_candidates()
+            cmb_layer.setEnabled(False)
+        elif kind == "input":
+            cands = ["Door Open Switch.value", "OvenMcuUnit.door_pin"]
+            cmb_layer.setEnabled(False)
+        else:
+            cands = self._events_for_layer(cmb_layer.currentText().strip())
+            cmb_layer.setEnabled(True)
+        cmb_target.blockSignals(True)
+        cmb_target.clear()
+        for c in cands:
+            cmb_target.addItem(c)
+        completer = QCompleter(cands, cmb_target)
+        completer.setCaseSensitivity(Qt.CaseInsensitive)
+        completer.setFilterMode(Qt.MatchStartsWith)
+        cmb_target.setCompleter(completer)
+        if cur and (cur in cands or kind == "input"):
+            cmb_target.setCurrentText(cur)
+        elif cands:
+            cmb_target.setCurrentText(cands[0])
+        else:
+            cmb_target.setCurrentText(cur)
+        cmb_target.blockSignals(False)
+
     def _append_row(self, item: PsbScheduleItem) -> None:
         row = self.table.rowCount()
         self.table.insertRow(row)
@@ -170,7 +220,12 @@ class PsbEventScheduleDialog(QDialog):
         chk_live.setChecked(item.live_button)
         self.table.setCellWidget(row, 1, chk_live)
 
-        self.table.setItem(row, 2, QTableWidgetItem(f"{item.time:g}"))
+        spn_time = QDoubleSpinBox()
+        spn_time.setRange(0.0, 100000.0)
+        spn_time.setDecimals(2)
+        spn_time.setSingleStep(5.0)
+        spn_time.setValue(float(item.time))
+        self.table.setCellWidget(row, 2, spn_time)
 
         cmb_kind = QComboBox()
         cmb_kind.addItems(["event", "global", "input"])
@@ -179,32 +234,53 @@ class PsbEventScheduleDialog(QDialog):
             cmb_kind.setCurrentIndex(idx)
         self.table.setCellWidget(row, 3, cmb_kind)
 
-        self.table.setItem(row, 4, QTableWidgetItem(item.layer))
+        cmb_layer = self._make_prefix_combo(self._layer_names(), item.layer)
+        self.table.setCellWidget(row, 4, cmb_layer)
+
         target_name = item.port if item.kind in ("global", "input") else item.event
         if item.kind == "input" and item.target and item.port:
             target_name = f"{item.target}.{item.port}"
-        self.table.setItem(row, 5, QTableWidgetItem(target_name))
-        self.table.setItem(row, 6, QTableWidgetItem(f"{item.value:g}"))
+        init_cands = (
+            self._var_candidates()
+            if item.kind == "global"
+            else (self._events_for_layer(item.layer) if item.kind == "event" else ["Door Open Switch.value"])
+        )
+        cmb_target = self._make_prefix_combo(init_cands, target_name)
+        self.table.setCellWidget(row, 5, cmb_target)
+
+        cmb_val = self._make_prefix_combo(["0", "1", "2", "3", "180", "200"], f"{item.value:g}")
+        self.table.setCellWidget(row, 6, cmb_val)
+
+        if item.kind != "event":
+            cmb_layer.setEnabled(False)
+
+        cmb_kind.currentIndexChanged.connect(
+            lambda _i: (self._refresh_target_combo(cmb_kind, cmb_layer, cmb_target), self._update_status())
+        )
+        cmb_layer.currentTextChanged.connect(
+            lambda _t: (self._refresh_target_combo(cmb_kind, cmb_layer, cmb_target), self._update_status())
+        )
+        cmb_target.currentTextChanged.connect(lambda _t: self._update_status())
 
     def get_items(self) -> List[PsbScheduleItem]:
         out: List[PsbScheduleItem] = []
         for row in range(self.table.rowCount()):
             chk_on = self.table.cellWidget(row, 0)
             chk_live = self.table.cellWidget(row, 1)
+            spn_time = self.table.cellWidget(row, 2)
             cmb_kind = self.table.cellWidget(row, 3)
+            cmb_layer = self.table.cellWidget(row, 4)
+            cmb_target = self.table.cellWidget(row, 5)
+            cmb_val = self.table.cellWidget(row, 6)
 
             enabled = bool(chk_on.isChecked()) if isinstance(chk_on, QCheckBox) else True
             live_btn = bool(chk_live.isChecked()) if isinstance(chk_live, QCheckBox) else True
+            t_val = float(spn_time.value()) if isinstance(spn_time, QDoubleSpinBox) else 0.0
             kind = cmb_kind.currentText().strip().lower() if isinstance(cmb_kind, QComboBox) else "event"
-
+            layer = cmb_layer.currentText().strip() if isinstance(cmb_layer, QComboBox) else ""
+            name_txt = cmb_target.currentText().strip() if isinstance(cmb_target, QComboBox) else ""
             try:
-                t_val = float((self.table.item(row, 2).text() if self.table.item(row, 2) else "0") or 0.0)
-            except ValueError:
-                t_val = 0.0
-            layer = (self.table.item(row, 4).text() if self.table.item(row, 4) else "").strip()
-            name_txt = (self.table.item(row, 5).text() if self.table.item(row, 5) else "").strip()
-            try:
-                val = float((self.table.item(row, 6).text() if self.table.item(row, 6) else "1") or 1.0)
+                val = float((cmb_val.currentText() if isinstance(cmb_val, QComboBox) else "1") or 1.0)
             except ValueError:
                 val = 1.0
 
