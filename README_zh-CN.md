@@ -10,6 +10,21 @@
 
 ---
 
+## v3.8.0 新增功能（PowerSimBuilder XML 事件调度 & IRQ 生态联动）
+
+**发布日期**：2026-12-20
+
+- **单一 StaTable XML 格式的 PowerSimBuilder 事件调度（`<PowerSimEventSchedule>`）**：
+  - 通过 **代码生成 → PowerSimBuilder 事件调度...** 使用免手输前缀匹配下拉框（`Layer`、`Event / Variable`、`Value`）与 `Time (s)` 数值框编写并校验仿真事件调度。
+  - 直接保存在同一份 StaTable XML 项目文件中（`<PowerSimEventSchedule>`），未使用时完全不输出该标签——100% 向后兼容既有 StaTable XML 项目与生成的 MISRA C 代码。
+- **事件派发属性与 PowerSimBuilder `irq_*` 可视化**：
+  - **事件定义**表格扩展至 9 列，支持行内切换 `Delivery type`（`DIRECT` / `QUEUE` / `DOUBLE`）、实时显示 `ISR / PSB IRQ` 映射（`ISR -> irq_<NAME>` 与 `SW Queue`）、`Trigger` 以及 **Delivery & ISR Settings...** 快捷入口，并在 `EventEditDialog` 中动态提示 PowerSimBuilder 端口名。
+  - 同步更新简体中文（`zh_CN`）界面翻译及中英文手册。
+- **跨仓库契约与旧版 XML 回归测试**：
+  - 已完成与 PowerSimBuilder（`LiveEventDispatcher`）的契约验证及旧版 XML 回归测试（Python 3.10–3.13 下 66 个测试套件全部通过）。
+
+---
+
 ## v3.7.0 新增功能（Role 函数工作台 & 免费版 AI 提示词助手）
 
 **发布日期**：2026-12-13

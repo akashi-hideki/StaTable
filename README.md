@@ -13,6 +13,21 @@
 
 ---
 
+## What's New in v3.8.0 (PowerSimBuilder XML Event Schedule & IRQ Ecosystem Integration)
+
+**Released**: 2026-12-20
+
+- **Single-Format PowerSimBuilder Event Schedule in StaTable XML (`<PowerSimEventSchedule>`)**:
+  - Open **Code generation -> PowerSimBuilder Event Schedule...** to author and validate Event Schedule entries using zero-typing prefix-match ComboBoxes (`Layer`, `Event / Variable`, `Value`) and `Time (s)` spinboxes.
+  - Stored directly inside the single StaTable XML file (`<PowerSimEventSchedule>`) and omitted completely when unused—preserving 100% backward compatibility with all existing StaTable XML projects and generated MISRA C code.
+- **Event Delivery & PowerSimBuilder `irq_*` Visibility**:
+  - Expanded **Event Definitions** to 9 columns with inline `Delivery type` (`DIRECT` / `QUEUE` / `DOUBLE`), live `ISR / PSB IRQ` mapping (`ISR -> irq_<NAME>` vs `SW Queue`), `Trigger`, and **Delivery & ISR Settings...** shortcut, plus dynamic PowerSimBuilder port hints in `EventEditDialog`.
+  - Updated Simplified Chinese (`zh_CN`) translations and EN/ZH manuals.
+- **Cross-Repo Contract & Legacy XML Regression Tests**:
+  - Verified against PowerSimBuilder (`LiveEventDispatcher`) and legacy XML projects (66 suites passing across Python 3.10–3.13).
+
+---
+
 ## What's New in v3.7.0 (Role Function Workbench & Free-Plan AI Prompt Assistant)
 
 **Released**: 2026-12-13
