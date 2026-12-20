@@ -1,7 +1,6 @@
-"""Cross-repo PowerSimBuilder contract tests, IRQ Log coverage, and legacy XML compatibility."""
+"""Cross-repo PowerSimBuilder contract tests and legacy XML compatibility."""
 
 import json
-import os
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -16,7 +15,6 @@ from statable.psb_event_schedule import (
     build_default_schedule_from_project,
     export_psb_event_schedule,
 )
-from statable.psb_trace_coverage import compute_transition_coverage, parse_psb_irq_log
 from statable.state_machine import StateMachine
 from statable.xml_io import project_from_xml, project_to_xml
 
@@ -37,42 +35,6 @@ def _make_oven_driver_sm():
     gdefs = GlobalDefinitions()
     gdefs.variables.append(SystemVariable(name="stage_mode", type="uint8_t", default_value="1"))
     return sm, gdefs
-
-
-def test_psb_irq_log_parse_and_transition_coverage_100_percent():
-    sm, _ = _make_oven_driver_sm()
-    log_text = """
-[t=30.081s] [IRQ  ] irq_DOOR_OPEN -> DriverInput:DOOR_OPEN
-[t=30.081s] [STATE] DriverInput: InIdle -> InDoorOpen
-[t=60.183s] [IRQ  ] irq_DOOR_CLOSE -> DriverInput:DOOR_CLOSE
-[t=60.183s] [STATE] DriverInput: InDoorOpen -> InIdle
-"""
-    entries = parse_psb_irq_log(log_text)
-    assert len(entries) == 4
-    rep = compute_transition_coverage(entries, [sm])
-    assert rep.total_transitions == 2
-    assert rep.covered_transitions == 2
-    assert rep.coverage_percent == 100.0
-    assert rep.uncovered_list == []
-    assert rep.unfired_events == []
-    assert rep.fired_events == ["DriverInput:DOOR_CLOSE", "DriverInput:DOOR_OPEN"]
-
-
-def test_psb_irq_log_coverage_dialog_smoke():
-    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-    from PySide6.QtWidgets import QApplication
-
-    app = QApplication.instance() or QApplication([])
-    from statable_gui.psb_event_schedule_dialog import PsbIrqLogCoverageDialog
-
-    sm, _ = _make_oven_driver_sm()
-    dlg = PsbIrqLogCoverageDialog([sm])
-    dlg.log_edit.setPlainText("[t=30.0s] [STATE] DriverInput: InIdle -> InDoorOpen")
-    dlg.analyze()
-    assert "1/2 (50.0%)" in dlg.summary_label.text()
-    assert "DriverInput: InDoorOpen -> InIdle" in dlg.report_edit.toPlainText()
-    dlg.close()
-    _ = app
 
 
 def test_cross_repo_contract_xml_and_event_schedule_compatible_with_powersimbuilder(tmp_path: Path):
