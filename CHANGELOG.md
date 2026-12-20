@@ -1,4 +1,4 @@
-﻿## [Unreleased]
+﻿## [3.8.0] — 2026-12-20
 
 ### Added
 - **PowerSimBuilder Event Schedule in StaTable XML (`statable/psb_event_schedule.py`, `statable_gui/psb_event_schedule_dialog.py`, `statable/xml_io.py`)**:
