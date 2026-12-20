@@ -319,6 +319,29 @@ cd StaTable/code
 pip install -e .[gui,dev]
 ```
 
+#### Option C: Windows Installer (No Python Required)
+
+Download `StaTable-Setup-v3.8.0-x64.zip` (recommended if your browser flags bare `.exe` downloads) or `StaTable-Setup-v3.8.0-x64.exe` from [GitHub Releases](https://github.com/akashi-hideki/StaTable/releases/latest), extract the ZIP if needed, and run the Setup `.exe`. No administrator privileges or Python installation are required.
+
+### Uninstall (Windows Installer — No Python Required)
+
+Use any of the following methods—**Python is not required**:
+
+1. **Windows Settings**: Open **Settings -> Apps -> Installed apps**, select **StaTable**, and click **Uninstall**.
+2. **Start Menu**: Open **Start Menu -> StaTable -> Uninstall StaTable**.
+3. **Direct Uninstaller**: Run:
+   ```powershell
+   & "$env:LOCALAPPDATA\Programs\StaTable\unins000.exe"
+   ```
+4. **Manual Cleanup (Fallback if uninstaller fails)**:
+   ```powershell
+   Get-Process StaTable -ErrorAction SilentlyContinue | Stop-Process -Force
+   Remove-Item "$env:LOCALAPPDATA\Programs\StaTable" -Recurse -Force -ErrorAction SilentlyContinue
+   Remove-Item "$([Environment]::GetFolderPath('Desktop'))\StaTable.lnk" -Force -ErrorAction SilentlyContinue
+   Remove-Item "$([Environment]::GetFolderPath('Programs'))\StaTable" -Recurse -Force -ErrorAction SilentlyContinue
+   Remove-Item "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{8F9D4A62-4C17-4A9E-9F2B-6C5E2A318B4D}_is1" -Force -ErrorAction SilentlyContinue
+   ```
+
 ### Run the GUI
 
 From the `code/` directory:
