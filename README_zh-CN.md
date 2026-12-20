@@ -42,7 +42,7 @@
   - **大型实时完整函数预览（Full C Function）**：编辑过程中始终在右侧展示完整 C 函数（固定签名、自动识别的 `*var` 局部指针、`[Locals]`、各块代码、`return ret;`）并实时高亮当前块。
   - **关闭前 C 编译语法检查（`gcc` / `clang -fsyntax-only` + 静态检查）**：在 `Validate C`、`Save C Body` 以及关闭窗口前（`Check & Close`）自动验证可编译性；出错时在顶部显示红色错误横幅（含块名、行列号与 `^` 指示）、列表标红 `[ERR]`、双编辑器红底高亮并自动跳转至错误行。
 - **混合式免费版 AI 提示词助手（`Ctrl+Shift+A`）**
-  - **无需 API Key**：面向 ChatGPT / Gemini / Claude 免费网页版自动压缩上下文（显示 `Compact`/`Medium`/`Large` 及 Token 估算），同时支持 `GEMINI_API_KEY` 免费额度直连。
+  - **无需 API Key**：离线生成紧凑提示词并自动压缩上下文（显示 `Compact`/`Medium`/`Large` 及 Token 估算），可复制到任意 AI 对话工具中使用（包括 Qwen、DeepSeek 等国内可用的 AI 服务及各类免费网页版 AI；在支持的环境中也可选用 `GEMINI_API_KEY` 直连）。
   - **界面语言自动联动**（`en` / `zh` / `ja`）、**单行摘要 + 双击多行目标编辑（`Ctrl+Enter` 保存）**、**双栏提取预览（2a 原始回复 → 2b 校验后的干净代码/JSON）**与显式应用栏。
 - **图文用户手册、自动截图与多语言 Windows 安装程序**
   - 用户手册与图文教程：[用户手册 (简体中文)](code/docs/USERS_MANUAL_zh.md) | [User's Manual (EN)](code/docs/USERS_MANUAL_en.md) | [教程 (简体中文)](code/docs/tutorial/TUTORIAL_zh.md)

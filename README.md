@@ -45,7 +45,7 @@
   - **Large Live Full C Function Preview**: shows the complete generated function (`RoleFunc_<Layer>_<Name>`, auto-detected `*var` local pointers, `[Locals]`, blocks, `return ret;`) with real-time active-block highlighting.
   - **C Build Syntax Verification (`gcc` / `clang -fsyntax-only` + static fallback)**: checks build syntax on `Validate C`, `Save C Body`, and **before closing (`Check & Close`)**, with a red error banner (`[Block N] line, col` + `^` pointer), `[ERR]` badge, red highlights in both editors, and auto-jump to the exact error line.
 - **Free-Plan Hybrid AI Prompt Assistant (`Ctrl+Shift+A`)**
-  - **No API key required**: optimized for ChatGPT / Gemini / Claude Web Free Plan with automatic context compression (`Compact` / `Medium` / `Large` + token estimate), plus optional `GEMINI_API_KEY` Free Tier fallback.
+  - **No API key required**: generates compact prompts offline with automatic context compression (`Compact` / `Medium` / `Large` + token estimate) ready to paste into **any AI chat tool** (including domestic/local AI services such as Qwen or DeepSeek, as well as web-based free plans; optional `GEMINI_API_KEY` direct call is also supported where available).
   - **UI-Language Auto-Linked** (`en` / `zh` / `ja`), **1-line Goal summary + multi-line modal (`Ctrl+Enter`)**, and **2-pane extraction preview (`2a` Raw AI Reply -> `2b` Verified Clean Output)** with explicit Step 3 Apply bar.
 - **Illustrated Documentation, Screenshot Automation & Multilingual Windows Installer**
   - Illustrated User's Manual & GUI Tutorials: [User's Manual (EN)](code/docs/USERS_MANUAL_en.md) | [用户手册 (简体中文)](code/docs/USERS_MANUAL_zh.md) | [Tutorial (EN)](code/docs/tutorial/TUTORIAL_en.md) | [教程 (简体中文)](code/docs/tutorial/TUTORIAL_zh.md)
