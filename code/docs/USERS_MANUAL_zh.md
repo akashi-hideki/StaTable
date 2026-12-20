@@ -242,4 +242,4 @@ python -m statable --smoke-test --smoke-level=3
 ### PowerSimBuilder 事件计划（`Code generation -> PowerSimBuilder Event Schedule...`）
 - 自动根据当前打开的层、事件与 `SystemVariables` 生成初始事件计划。
 - 使用前缀匹配下拉框（`Layer`、`Event / Variable`、`Value`）与时间数值框（`Time (s)`），无需手动输入符号名。
-- 点击 **Validate** 验证事件与变量是否匹配当前工程，点击 **Export JSON...** 导出供 PowerSimBuilder 使用的 JSON 文件，或点击 **Import JSON...** 导入并校验外部计划文件。
+- 点击 **Validate** 验证事件与变量是否匹配当前工程，点击 **OK** 后将 `<PowerSimEventSchedule>` 直接保存在同一份 StaTable XML 工程中（未使用时不向 XML 写入额外标签，保持与旧版完全兼容）。

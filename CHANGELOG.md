@@ -1,8 +1,9 @@
 ﻿## [Unreleased]
 
 ### Added
-- **PowerSimBuilder v1.20.0 Event Schedule JSON Export / Import (`statable/psb_event_schedule.py`, `statable_gui/psb_event_schedule_dialog.py`)**:
-  - Accessible via **Code generation -> PowerSimBuilder Event Schedule...** with zero-typing prefix-match ComboBoxes (`Layer`, `Event / Variable`, `Value`) and `QDoubleSpinBox` (`Time (s)`), exporting BOM-free UTF-8 JSON compatible with `PSB_EVENT_SCHEDULE_FILE` / `EventScheduleForm` and validating imported schedules against open layers, events, and `SystemVariables`.
+- **PowerSimBuilder Event Schedule in StaTable XML (`statable/psb_event_schedule.py`, `statable_gui/psb_event_schedule_dialog.py`, `statable/xml_io.py`)**:
+  - Accessible via **Code generation -> PowerSimBuilder Event Schedule...** with zero-typing prefix-match ComboBoxes (`Layer`, `Event / Variable`, `Value`) and `QDoubleSpinBox` (`Time (s)`).
+  - Stored inside the single StaTable XML (`<PowerSimEventSchedule>`) as the sole exchange format with PowerSimBuilder—omitted completely when unused so existing XMLs remain byte-for-byte compatible.
 - **Event Delivery & PowerSimBuilder `irq_*` Visualization (`statable_gui/event_definition_dialog.py`)**:
   - Expanded `EventDefinitionDialog` to 9 columns (`Delivery type` inline `QComboBox`, `ISR / PSB IRQ` showing `ISR -> irq_<NAME>` vs `SW Queue`, `Trigger`, and `Delivery & ISR Settings...` button) plus dynamic PowerSimBuilder port hints in `EventEditDialog`.
   - Added Simplified Chinese translations (`statable_zh_CN.ts` / `.qm`).

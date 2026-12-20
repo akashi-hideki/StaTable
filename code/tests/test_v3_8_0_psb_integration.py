@@ -136,10 +136,13 @@ def test_gui_event_definition_and_psb_schedule_dialogs(tmp_path: Path):
     assert isinstance(sched_dlg.table.cellWidget(0, 5), QComboBox)
     assert isinstance(sched_dlg.table.cellWidget(0, 6), QComboBox)
     assert sched_dlg.table.cellWidget(0, 5).count() == 2  # DOOR_OPEN, DOOR_CLOSE
-    out_json = tmp_path / "gui_sched.json"
-    sched_dlg.save_to_file(str(out_json))
-    assert out_json.is_file()
-    sched_dlg.load_from_file(str(out_json))
-    assert len(sched_dlg.get_items()) == 3
+    items = sched_dlg.get_items()
+    assert len(items) == 3
     sched_dlg.close()
+
+    # Re-opening with initial_items restores saved entries
+    sched_dlg2 = PsbEventScheduleDialog(sms, gdefs, t_end=300.0, initial_items=items[:2])
+    assert len(sched_dlg2.get_items()) == 2
+    sched_dlg2.close()
+    _ = tmp_path
     _ = app

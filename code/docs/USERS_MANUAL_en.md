@@ -243,4 +243,4 @@ python -m statable --smoke-test --smoke-level=3
 ### PowerSimBuilder Event Schedule (`Code generation -> PowerSimBuilder Event Schedule...`)
 - Automatically generates a starter schedule from all open layers, events, and `SystemVariables`.
 - Uses prefix-match ComboBoxes (`Layer`, `Event / Variable`, `Value`) and a time spinbox (`Time (s)`) to avoid manual typing.
-- Click **Validate** to verify symbols against your StaTable project, **Export JSON...** for PowerSimBuilder (`PSB_EVENT_SCHEDULE_FILE`), or **Import JSON...** to check an existing schedule.
+- Click **Validate** to verify symbols against your StaTable project, then **OK** to store `<PowerSimEventSchedule>` inside the single StaTable XML project (if empty/unused, nothing extra is written to XML).

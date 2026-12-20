@@ -38,13 +38,15 @@ def _make_oven_driver_sm():
 
 
 def test_cross_repo_contract_xml_and_event_schedule_compatible_with_powersimbuilder(tmp_path: Path):
-    """Verify XML attributes and Event Schedule JSON match PowerSimBuilder's contract."""
+    """Verify XML attributes and optional <PowerSimEventSchedule> round-trip + zero-tag when unset."""
     sm, gdefs = _make_oven_driver_sm()
-    xml_path = tmp_path / "oven_contract.xml"
-    project_to_xml([("DriverInput", sm)], gdefs, str(xml_path))
 
-    tree = ET.parse(xml_path)
+    # 1. Without schedule: NO <PowerSimEventSchedule> tag emitted (100% identical to legacy XML)
+    xml_plain = tmp_path / "oven_plain.xml"
+    project_to_xml([("DriverInput", sm)], gdefs, str(xml_plain))
+    tree = ET.parse(xml_plain)
     root = tree.getroot()
+    assert root.find("PowerSimEventSchedule") is None
     ev_elems = root.findall(".//Event")
     by_name = {e.get("name"): e for e in ev_elems}
     assert by_name["DOOR_OPEN"].get("delivery_type") == "direct"
@@ -52,10 +54,20 @@ def test_cross_repo_contract_xml_and_event_schedule_compatible_with_powersimbuil
     var_elems = root.findall(".//SystemVariables/Variable")
     assert any(v.get("name") == "stage_mode" for v in var_elems)
 
-    sched_path = tmp_path / "sched.json"
+    # 2. With schedule in project_settings: <PowerSimEventSchedule> round-trips in single XML
     items = build_default_schedule_from_project([sm], gdefs, t_end=100.0)
-    export_psb_event_schedule(sched_path, items)
-    loaded_sched = json.loads(sched_path.read_text(encoding="utf-8"))
+    xml_with_sched = tmp_path / "oven_with_sched.xml"
+    project_to_xml(
+        [("DriverInput", sm)],
+        gdefs,
+        str(xml_with_sched),
+        project_settings={"psb_event_schedule": [it.to_dict() for it in items]},
+    )
+    loaded = project_from_xml(str(xml_with_sched))
+    loaded_sched = loaded[5].get("psb_event_schedule", [])
+    assert len(loaded_sched) == len(items)
+    assert loaded_sched[0]["layer"] == "DriverInput"
+    assert loaded_sched[0]["event"] == "DOOR_OPEN"
 
     # If PowerSimBuilder repo is adjacent locally, validate directly against LiveEventDispatcher
     psb_src = CODE_DIR.parent.parent / "PowerSimBuilder" / "src"

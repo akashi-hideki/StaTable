@@ -12,8 +12,8 @@ from PySide6.QtWidgets import (
     QComboBox,
     QCompleter,
     QDialog,
+    QDialogButtonBox,
     QDoubleSpinBox,
-    QFileDialog,
     QHBoxLayout,
     QHeaderView,
     QLabel,
@@ -28,21 +28,20 @@ from statable.global_defs import GlobalDefinitions
 from statable.psb_event_schedule import (
     PsbScheduleItem,
     build_default_schedule_from_project,
-    export_psb_event_schedule,
-    import_psb_event_schedule,
     validate_schedule_against_project,
 )
 from statable.state_machine import StateMachine
 
 
 class PsbEventScheduleDialog(QDialog):
-    """Edit, validate, import, and export PowerSimBuilder v1.20.0 Event Schedule JSON."""
+    """Edit & validate PowerSimBuilder Event Schedule stored inside StaTable XML."""
 
     def __init__(
         self,
         state_machines: Sequence[StateMachine],
         global_defs: Optional[GlobalDefinitions] = None,
         t_end: float = 300.0,
+        initial_items: Optional[Sequence[PsbScheduleItem]] = None,
         parent=None,
     ):
         super().__init__(parent)
@@ -50,15 +49,15 @@ class PsbEventScheduleDialog(QDialog):
         self.global_defs = global_defs
         self.t_end = float(t_end if t_end > 0 else 300.0)
 
-        self.setWindowTitle(self.tr("PowerSimBuilder Event Schedule (Export / Import)"))
+        self.setWindowTitle(self.tr("PowerSimBuilder Event Schedule (Saved in XML)"))
         self.setMinimumSize(940, 540)
 
         layout = QVBoxLayout(self)
 
         hint = QLabel(
             self.tr(
-                "Author or validate Event Schedule JSON compatible with PowerSimBuilder v1.20.0 "
-                "(PSB_EVENT_SCHEDULE_FILE / EventScheduleForm)."
+                "Define Event Schedule entries saved inside this StaTable XML project "
+                "(single exchange format with PowerSimBuilder)."
             )
         )
         hint.setWordWrap(True)
@@ -103,25 +102,23 @@ class PsbEventScheduleDialog(QDialog):
         self.status_label.setStyleSheet("color: #374151;")
         layout.addWidget(self.status_label)
 
-        # Bottom Export / Import / Close
+        # Bottom Validate / OK / Cancel
         bottom = QHBoxLayout()
-        btn_import = QPushButton(self.tr("Import JSON..."))
-        btn_import.clicked.connect(self._on_import_json)
-        btn_export = QPushButton(self.tr("Export JSON..."))
-        btn_export.clicked.connect(self._on_export_json)
         btn_validate = QPushButton(self.tr("Validate"))
         btn_validate.clicked.connect(self._on_validate)
-        bottom.addWidget(btn_import)
-        bottom.addWidget(btn_export)
         bottom.addWidget(btn_validate)
         bottom.addStretch()
 
-        btn_close = QPushButton(self.tr("Close"))
-        btn_close.clicked.connect(self.accept)
-        bottom.addWidget(btn_close)
+        buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        bottom.addWidget(buttons)
         layout.addLayout(bottom)
 
-        self._on_generate()
+        if initial_items:
+            self.set_items(initial_items)
+        else:
+            self._on_generate()
 
     def _layer_names(self) -> List[str]:
         out: List[str] = []
@@ -388,43 +385,3 @@ class PsbEventScheduleDialog(QDialog):
                 self.tr("Schedule Validation"),
                 self.tr("All schedule entries match current StaTable layers, events, and variables."),
             )
-
-    def load_from_file(self, path: str) -> None:
-        res = import_psb_event_schedule(path, self.state_machines, self.global_defs)
-        self.set_items(res.items)
-        if res.warnings:
-            self.status_label.setText(
-                f"Imported {len(res.items)} entries ({len(res.warnings)} warning(s)): {res.warnings[0]}"
-            )
-
-    def save_to_file(self, path: str) -> None:
-        export_psb_event_schedule(path, self.get_items())
-
-    def _on_import_json(self) -> None:
-        path, _ = QFileDialog.getOpenFileName(
-            self,
-            self.tr("Import PowerSimBuilder Event Schedule JSON"),
-            "",
-            "JSON Files (*.json);;All Files (*)",
-        )
-        if not path:
-            return
-        try:
-            self.load_from_file(path)
-        except Exception as exc:
-            QMessageBox.critical(self, self.tr("Import Error"), str(exc))
-
-    def _on_export_json(self) -> None:
-        path, _ = QFileDialog.getSaveFileName(
-            self,
-            self.tr("Export PowerSimBuilder Event Schedule JSON"),
-            "psb_event_schedule.json",
-            "JSON Files (*.json);;All Files (*)",
-        )
-        if not path:
-            return
-        try:
-            self.save_to_file(path)
-            self.status_label.setText(f"Exported {self.table.rowCount()} entries to {path}")
-        except Exception as exc:
-            QMessageBox.critical(self, self.tr("Export Error"), str(exc))

@@ -123,6 +123,7 @@ class MainWindow(QMainWindow):
 
         # Code generation settings manager
         self.config_manager = ConfigManager()
+        self.psb_event_schedule = []
 
         # Global variables, event flags, interrupts,
         # Device / timer settings
@@ -725,6 +726,7 @@ class MainWindow(QMainWindow):
                 "Event definitions updated")
 
     def open_psb_event_schedule_dialog(self):
+        from statable.psb_event_schedule import PsbScheduleItem
         from .psb_event_schedule_dialog import PsbEventScheduleDialog
         sms = []
         for index in range(self.tab_widget.count()):
@@ -736,8 +738,15 @@ class MainWindow(QMainWindow):
                 self, self.tr("Warning"),
                 self.tr("There is no state transition tab."))
             return
-        dlg = PsbEventScheduleDialog(sms, self.global_defs, parent=self)
-        dlg.exec()
+        init_items = [
+            PsbScheduleItem.from_dict(d)
+            for d in (self.psb_event_schedule or [])
+            if isinstance(d, dict)
+        ]
+        dlg = PsbEventScheduleDialog(sms, self.global_defs, initial_items=init_items, parent=self)
+        if dlg.exec() == QDialog.Accepted:
+            self.psb_event_schedule = [it.to_dict() for it in dlg.get_items()]
+            self.setWindowModified(True)
 
     def open_event_delivery_settings(self):
         StaTableLogger.debug(
@@ -854,6 +863,8 @@ class MainWindow(QMainWindow):
                     getattr(getattr(config, 'comm_monitor', None),
                             'enabled', False)),
             }
+            if getattr(self, 'psb_event_schedule', None):
+                project_settings['psb_event_schedule'] = list(self.psb_event_schedule)
             StaTableLogger.debug(
                 f"Project settings: {project_settings}")
 
@@ -1034,6 +1045,8 @@ class MainWindow(QMainWindow):
             # Apply project settings
             # ============================================================
             if project_settings:
+                self.psb_event_schedule = list(
+                    project_settings.get('psb_event_schedule', []) or [])
                 config = self.config_manager.get_config()
                 for key, value in project_settings.items():
                     # [v3.6.0] comm_monitor is a nested dataclass

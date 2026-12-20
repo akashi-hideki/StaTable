@@ -1140,6 +1140,26 @@ def project_to_xml(
         tab_elem.set("name", name)
         tab_elem.append(state_machine_to_element(sm))
 
+    psb_sched = (project_settings or {}).get("psb_event_schedule")
+    if isinstance(psb_sched, list) and len(psb_sched) > 0:
+        sched_elem = ET.SubElement(root, "PowerSimEventSchedule")
+        for entry in psb_sched:
+            if not isinstance(entry, dict):
+                continue
+            ET.SubElement(
+                sched_elem,
+                "Entry",
+                time=str(entry.get("time", 0.0)),
+                kind=str(entry.get("kind", "event") or "event"),
+                target=str(entry.get("target", "") or ""),
+                layer=str(entry.get("layer", "") or ""),
+                event=str(entry.get("event", "") or ""),
+                port=str(entry.get("port", "") or ""),
+                value=str(entry.get("value", 1.0)),
+                enabled="true" if entry.get("enabled", True) else "false",
+                live_button="true" if entry.get("live_button", True) else "false",
+            )
+
     tree = ET.ElementTree(root)
     ET.indent(tree, space="    ")
     tree.write(filepath, encoding="utf-8", xml_declaration=True)
@@ -1177,6 +1197,32 @@ def project_from_xml(filepath: str):
         sm = (state_machine_from_element(sm_elem)
               if sm_elem is not None else StateMachine())
         tabs.append((name, sm))
+
+    sched_elem = root.find("PowerSimEventSchedule")
+    if sched_elem is not None:
+        sched_items = []
+        for e in sched_elem.findall("Entry"):
+            try:
+                t_val = float(e.get("time", "0") or 0.0)
+            except ValueError:
+                t_val = 0.0
+            try:
+                v_val = float(e.get("value", "1") or 1.0)
+            except ValueError:
+                v_val = 1.0
+            sched_items.append({
+                "time": t_val,
+                "kind": e.get("kind", "event") or "event",
+                "target": e.get("target", "") or "",
+                "layer": e.get("layer", "") or "",
+                "event": e.get("event", "") or "",
+                "port": e.get("port", "") or "",
+                "value": v_val,
+                "enabled": e.get("enabled", "true").lower() == "true",
+                "live_button": e.get("live_button", "true").lower() == "true",
+            })
+        if sched_items:
+            project_settings["psb_event_schedule"] = sched_items
 
     return (tabs, global_defs, role_function_library,
             condition_library, literal_library, project_settings)

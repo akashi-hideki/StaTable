@@ -2995,12 +2995,12 @@ Please paste into ChatGPT or similar and ask.</source>
 <context>
     <name>PsbEventScheduleDialog</name>
     <message>
-        <source>PowerSimBuilder Event Schedule (Export / Import)</source>
-        <translation>PowerSimBuilder 事件计划（导出 / 导入）</translation>
+        <source>PowerSimBuilder Event Schedule (Saved in XML)</source>
+        <translation>PowerSimBuilder 事件计划（保存在 XML 中）</translation>
     </message>
     <message>
-        <source>Author or validate Event Schedule JSON compatible with PowerSimBuilder v1.20.0 (PSB_EVENT_SCHEDULE_FILE / EventScheduleForm).</source>
-        <translation>编写或验证兼容 PowerSimBuilder v1.20.0（PSB_EVENT_SCHEDULE_FILE / EventScheduleForm）的事件计划 JSON。</translation>
+        <source>Define Event Schedule entries saved inside this StaTable XML project (single exchange format with PowerSimBuilder).</source>
+        <translation>定义保存在当前 StaTable XML 工程中的事件计划条目（与 PowerSimBuilder 使用单一 XML 交换格式）。</translation>
     </message>
     <message>
         <source>Generate from Project</source>
